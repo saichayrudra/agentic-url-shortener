@@ -1,0 +1,119 @@
+# The SDLC workflow as data. Validated before every run (cycles, missing dependencies,
+# unknown agents or gates, HIGH-impact nodes without human approval, inputs nobody produces).
+workflow: sdlc-url-shortener
+version: 1
+description: >
+  Requirements and codebase scan run in parallel; planning and design follow; code generation
+  (expanded per planned task) runs in parallel with test writing; build-and-test joins them;
+  code review and documentation run in parallel; release readiness joins and needs sign-off.
+seedArtifacts: [requirement_source]
+budgets:
+  maxTotalAttempts: 40
+  maxRouteBacks: 3
+  maxLlmCalls: 40
+  maxTasks: 6
+
+nodes:
+  - id: requirement_analysis
+    agent: requirement-analysis
+    description: Interpret intent, surface ambiguity, normalize into testable acceptance criteria
+    inputs: [requirement_source]
+    outputs: [requirements]
+    exitGates: [requirements_schema, no_blocking_questions]
+    maxAttempts: 3
+    timeoutSeconds: 180
+
+  - id: codebase_scan
+    agent: codebase-scan
+    description: Index modules, endpoints, entities, migrations and tests of the target codebase
+    outputs: [codebase_index]
+    timeoutSeconds: 60
+
+  - id: planning
+    agent: planning
+    description: Decompose requirements into tasks with dependencies and sequencing
+    dependsOn: [requirement_analysis, codebase_scan]
+    inputs: [requirements, codebase_index]
+    outputs: [task_plan]
+    exitGates: [task_graph_valid]
+    maxAttempts: 3
+    timeoutSeconds: 180
+
+  - id: design
+    agent: architecture
+    description: Design the change, assess impact on modules, APIs and data flows, classify risk
+    dependsOn: [planning]
+    inputs: [requirements, task_plan, codebase_index]
+    outputs: [design]
+    exitGates: [design_covers_tasks]
+    approval: ON_HIGH_RISK
+    impact: MEDIUM
+    maxAttempts: 3
+    timeoutSeconds: 240
+
+  - id: code_generation
+    agent: code-generation
+    description: Implement one planned task (expanded into one node per task)
+    expandPerTask: true
+    dependsOn: [design]
+    inputs: [design]
+    writes: ["src/main/**"]
+    exitGates: [policy_clean, compiles]
+    approval: ON_HIGH_RISK
+    impact: MEDIUM
+    maxAttempts: 2
+    timeoutSeconds: 600
+
+  - id: testing
+    agent: testing
+    description: Write tests for every acceptance criterion, in parallel with implementation
+    dependsOn: [design]
+    inputs: [requirements, design, codebase_index]
+    outputs: [test_plan]
+    writes: ["src/test/**"]
+    exitGates: [policy_clean, every_ac_has_test]
+    maxAttempts: 2
+    timeoutSeconds: 600
+
+  - id: build_and_test
+    agent: build-test
+    description: Join point; compile everything and run the full test suite
+    dependsOn: [code_generation, testing]
+    inputs: ["code_changes:*", test_plan]
+    outputs: [test_report]
+    exitGates: [tests_pass]
+    maxAttempts: 2
+    timeoutSeconds: 900
+
+  - id: code_review
+    agent: code-review
+    description: Re-verify policy, criteria coverage and hygiene on the final diff
+    dependsOn: [build_and_test]
+    inputs: [test_report, test_plan, requirements]
+    outputs: [review]
+    exitGates: [no_blocking_findings]
+    timeoutSeconds: 120
+
+  - id: documentation
+    agent: documentation
+    description: Update API and usage docs for the change
+    dependsOn: [build_and_test]
+    inputs: [requirements, design, "code_changes:*"]
+    outputs: [docs_changes]
+    writes: ["docs/**", "README.md"]
+    exitGates: [policy_clean, docs_updated]
+    fallback: docs-template
+    maxAttempts: 2
+    timeoutSeconds: 300
+
+  - id: release_readiness
+    agent: release-readiness
+    description: Decide GO / NO_GO from recorded facts; a human gives final sign-off
+    dependsOn: [code_review, documentation]
+    inputs: [review, docs_changes, test_report]
+    outputs: [release_report]
+    exitGates: [audit_chain_valid, approvals_current, release_criteria_met]
+    approval: ALWAYS
+    impact: HIGH
+    maxAttempts: 1
+    timeoutSeconds: 120
