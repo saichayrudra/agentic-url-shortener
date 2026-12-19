@@ -13,12 +13,21 @@ Usage (from the repository root, in a NEW PowerShell window after `setx ANTHROPI
 #>
 param(
     [Parameter(Mandatory = $true)][string]$Name,
-    [string[]]$Only = @("A", "B", "C")
+    [string[]]$Only = @("A", "B", "C"),
+    # Print the scenarios that would be recorded and exit (used by CI to test argument parsing)
+    [switch]$CheckOnly
 )
 $ErrorActionPreference = "Stop"
 # Show the run's UTF-8 symbols correctly in Windows PowerShell
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Set-Location (Join-Path $PSScriptRoot "..")
+
+# -Only accepts "A,C", "A C" or A,C: with -File, PowerShell passes "A,C" as one string, so split it here.
+$Only = @($Only | ForEach-Object { $_ -split '[,\s]+' } | Where-Object { $_ } | ForEach-Object { $_.Trim().ToUpper() })
+foreach ($k in $Only) {
+    if ($k -notin @("A", "B", "C")) { throw "unknown scenario '$k' in -Only (use A, B and/or C, for example -Only A,C)" }
+}
+if ($CheckOnly) { Write-Host "scenarios: $($Only -join ' ')"; exit 0 }
 
 if (-not $env:ANTHROPIC_API_KEY) {
     throw "ANTHROPIC_API_KEY is not set in this window. After 'setx', open a new PowerShell window and try again."
@@ -67,6 +76,6 @@ $results | ForEach-Object { Write-Host "  $_" }
 Write-Host ""
 Write-Host "A safe stop is a valid result (the engine refused to release); it is still evidence."
 Write-Host "To hand the recordings back, commit and push them to the PR branch:"
-Write-Host "  git add scenarios/*/live docs/runs/live"
+Write-Host "  git add scenarios docs/runs/live"
 Write-Host "  git commit -m `"Live recordings of scenarios A, B and C`""
 Write-Host "  git push"

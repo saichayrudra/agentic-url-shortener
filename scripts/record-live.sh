@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 NAME=${1:?usage: scripts/record-live.sh "your name" [A B C]}; shift || true
-ONLY=${*:-A B C}
+ONLY=$(echo "${*:-A B C}" | tr "," " ")
 [ -n "${ANTHROPIC_API_KEY:-}" ] || { echo "ANTHROPIC_API_KEY is not set" >&2; exit 1; }
 
 mvn -B -q -f url-shortener/pom.xml test
@@ -29,4 +29,4 @@ for key in $ONLY; do
   set -e
   [ -d "runs-live/$id" ] && java -jar "$JAR" export "runs-live/$id" "docs/runs/live/$id"
 done
-echo "Commit with: git add scenarios/*/live docs/runs/live && git commit -m 'Live recordings' && git push"
+echo "Commit with: git add scenarios docs/runs/live && git commit -m 'Live recordings' && git push"

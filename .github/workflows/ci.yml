@@ -50,3 +50,8 @@ jobs:
         run: mvn -B -f orchestrator/pom.xml test -Pscenarios
       - name: Validate graph
         run: java -jar orchestrator/target/orchestrator.jar validate-graph
+      - name: record-live.ps1 argument parsing (Windows PowerShell, as users run it)
+        shell: cmd
+        run: |
+          powershell -ExecutionPolicy Bypass -File scripts\record-live.ps1 -Name ci -Only A,c -CheckOnly | findstr /x /c:"scenarios: A C" || exit /b 1
+          powershell -ExecutionPolicy Bypass -File scripts\record-live.ps1 -Name ci -CheckOnly | findstr /x /c:"scenarios: A B C" || exit /b 1

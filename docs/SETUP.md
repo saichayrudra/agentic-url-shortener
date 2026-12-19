@@ -102,7 +102,8 @@ scripts/record-live.sh "your name"
 A and B use scripted decisions. C is a manually approved run: the console asks you to answer
 the clarification questions and to approve or reject the design and the release, and records
 you as the approver. The results go to `docs/runs/live/<run>` and the recordings to
-`scenarios/*/live`; the script prints the `git add` and `git commit` commands at the end.
+`scenarios/<s>/live`; the script prints the `git add` and `git commit` commands at the end.
+To record some scenarios only, pass `-Only A,C` (PowerShell) or `A C` (bash).
 
 Replay a live recording, offline, with `--recording live`:
 

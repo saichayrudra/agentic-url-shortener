@@ -39,7 +39,7 @@
 
 | Item | Status | Suggested next step |
 |---|---|---|
-| Live model runs | Not run yet: no API key in the build environment. Recordings are authored offline and labelled so. | `scripts/record-live.ps1` (or `.sh`) records A, B and C live, with C approved by hand at the console; commit `scenarios/*/live` and `docs/runs/live`, then compare the paths taken with the authored runs. |
+| Live model runs | Not run yet: no API key in the build environment. Recordings are authored offline and labelled so. | `scripts/record-live.ps1` (or `.sh`) records A, B and C live, with C approved by hand at the console; commit `scenarios` and `docs/runs/live`, then compare the paths taken with the authored runs. |
 | LLM client code | Compiles and is wired, no automated test against the API | Smoke test in CI behind a secret. |
 | Flaky-test handling in the router | Missing (one flaky test was found and fixed by hand) | Re-run failures once before routing. |
 | Semantic code review | Review is rule-based | Advisory LLM reviewer feeding a human checkpoint. |
