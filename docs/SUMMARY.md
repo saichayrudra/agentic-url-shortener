@@ -18,7 +18,8 @@
    safe stop to the baseline, selective re-planning by input hashes, a hash-chained audit log,
    metrics computed from that log, and a CLI for running, pausing, deciding and resuming.
 3. **Three scenarios** plus a fault overlay, run end to end with real Maven builds, with the
-   evidence committed under `docs/runs/`.
+   evidence committed under `docs/runs/`; and live-model runs of A and B
+   (`docs/runs/live/`), recorded on Windows with a person deciding at the console.
 4. **Documentation**: architecture, workflow and graph, scenarios, setup, testing strategy,
    risks and trade-offs, assumptions and limitations, and this summary. CI runs everything.
 
@@ -33,14 +34,16 @@
 | B: brownfield change with governance and recovery | [run](runs/B-brownfield/report.md): design rejected then revised, migration approved, real regression caught, route-back with rollback, 58 tests green, MTTR 12.5 s |
 | B fault: non-convergence stops safely | [run](runs/B-brownfield-persistent-defect/report.md): safe stop, workspace reset to baseline, nothing released |
 | C: ambiguity handled within approved bounds; selective re-plan | [run](runs/C-ambiguous/report.md): 3 blocking questions answered, amendment re-planned 4 nodes, T1 and T2 kept, T3 added, approval went stale and was re-approved, 61 tests green |
-| Execution records are tamper-evident | `verify` reports every committed audit chain intact |
+| Execution records are tamper-evident | `verify` reports every committed audit chain intact, live runs included |
+| The engine copes with a real model and real API failures | [live runs](runs/live/README.md): model-raised clarifications answered by a person, failed answers retried, a billing error stopped the run at once without retries, every run ended in a safe stop with nothing released |
+| It works on Windows as well as Linux | CI runs all tests and the 5 end-to-end scenarios on Ubuntu and Windows |
 
 ## What is not verified, and what remains
 
 | Item | Status | Suggested next step |
 |---|---|---|
 | Live model runs | A (twice) and B were run live with `claude-opus-5-5` on Windows, with the person answering and approving at the console ([evidence](runs/live/README.md)). None reached a release: each stopped safely. The live runs found four engine defects (output budget, empty-edit validation, stream error classification, cross-platform prompt hashes), all fixed with tests. C was not run live (API credit ran out). | Re-record A, B and C with the fixes and some API credit: `scripts/record-live.ps1 -Name ... ` ; compare the paths taken with the authored runs. |
-| LLM client code | Compiles and is wired, no automated test against the API | Smoke test in CI behind a secret. |
+| LLM client code | Exercised by hand in the live runs; error classification and prompt hashing are unit-tested; no automated test against the API | Smoke test in CI behind a secret. |
 | Flaky-test handling in the router | Missing (one flaky test was found and fixed by hand) | Re-run failures once before routing. |
 | Semantic code review | Review is rule-based | Advisory LLM reviewer feeding a human checkpoint. |
 | Production hardening of the service | H2, per-instance rate limits and click queue; startup already fails on placeholder secrets outside the `local` profile | PostgreSQL with Testcontainers, shared rate-limit store, durable click stream, per-user auth. |

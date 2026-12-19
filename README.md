@@ -13,7 +13,10 @@ production-style URL shortener service it builds on.
   bounded retries, route-back, fallback, git-based rollback and safe stop, policy guardrails,
   hash-chained audit log, metrics, and selective re-planning.
 - **`scenarios/`**: A greenfield, B brownfield, C ambiguous (plus a safe-stop fault), with
-  execution evidence in [`docs/runs/`](docs/runs/README.md).
+  execution evidence in [`docs/runs/`](docs/runs/README.md) and live-model runs of A and B in
+  [`docs/runs/live/`](docs/runs/live/README.md).
+- **`scripts/`**: `run-scenarios.sh` (everything, offline) and `record-live.ps1` /
+  `record-live.sh` (record the scenarios against the Anthropic API).
 
 ## Quick start
 
@@ -30,7 +33,28 @@ java -jar orchestrator/target/orchestrator.jar run --scenario scenarios/B-brownf
 java -jar orchestrator/target/orchestrator.jar run --scenario scenarios/C-ambiguous --decisions manual
 ```
 
-Needs JDK 21, Maven 3.9 and git. No database, Docker or API key. Details: [SETUP](docs/SETUP.md).
+On Windows (PowerShell), `run-scenarios.sh` needs Git Bash; the step-by-step commands work
+as they are, with the `-D` argument quoted:
+
+```powershell
+cd url-shortener; mvn test; mvn spring-boot:run "-Dspring-boot.run.profiles=local"; cd ..
+cd orchestrator; mvn package; cd ..
+java -jar orchestrator\target\orchestrator.jar run --scenario scenarios\B-brownfield
+```
+
+Needs JDK 21, Maven 3.9 and git. No database, Docker or API key for the replayed scenarios.
+Without the `local` profile the service refuses to start until `SHORTENER_ADMIN_KEY` and
+`SHORTENER_VISITOR_SALT` are set. Details: [SETUP](docs/SETUP.md).
+
+## Tests and CI
+
+| Suite | Count | Command |
+|---|---|---|
+| URL shortener unit and integration tests | 55 | `mvn test` in `url-shortener/` |
+| Orchestrator unit and engine tests | 66 | `mvn package` in `orchestrator/` |
+| End-to-end scenario runs (real Maven builds inside each run) | 5 | `mvn test -Pscenarios` in `orchestrator/` |
+
+CI runs all three on Ubuntu and on Windows, and verifies every committed audit chain.
 
 ## What a run looks like (scenario B)
 
@@ -51,17 +75,22 @@ Needs JDK 21, Maven 3.9 and git. No database, Docker or API key. Details: [SETUP
 
 Full output: [`docs/runs/B-brownfield/console.txt`](docs/runs/B-brownfield/console.txt).
 
-## Important honesty note
+## What is real and what is replayed
 
-No API key was available, so the agents' answers in `scenarios/` were written offline and are
-labelled `provenance: authored-offline` in every recording and every audit event. Everything
-else is real: gates, policies, approvals, git checkpoints and rollbacks, re-planning, and every
-compile and test run (real Maven builds of the service). `--mode live` and `--mode record` call
-the Anthropic API instead. Scenarios A and B were also run live against `claude-opus-5-5`
-([docs/runs/live](docs/runs/live/README.md)). None of the live runs reached a release: each
-stopped safely, and what stopped them (truncated answers, an empty-edit validator bug, a
-cross-platform prompt-hash bug, and finally an exhausted API credit) is written up there with
-the fixes. Scenario C's evidence is the authored replay.
+| Evidence | Agent answers | Human decisions | Builds, tests, gates, audit | Outcome |
+|---|---|---|---|---|
+| [A, B, B-fault, C](docs/runs/README.md) (replayed) | Written offline, labelled `provenance: authored-offline` everywhere | Scripted (`human-decisions.yaml`), labelled `scripted` | Real | A, B, C released; B-fault safe-stopped as intended |
+| [A, B live](docs/runs/live/README.md) | `claude-opus-5-5`, labelled `recorded-live` with prompt hashes | Made at the console by a person | Real | All three runs (A twice, B) safe-stopped before release |
+
+The replayed runs show the whole lifecycle end to end, deterministically and offline. The live
+runs show the engine meeting a real model: the model asked clarification questions the
+authored answers did not, made mistakes that retries fixed, and exposed four engine defects
+(answers truncated by the output budget, an empty "no change needed" answer rejected, an API
+error inside a stream misread, and prompt hashes that differed between Windows and Linux).
+All four are fixed with tests; the runs themselves were made before the fixes and are kept as
+recorded. The last live run ended when the API credit ran out, so scenario C was not run live.
+Record them again with `scripts\record-live.ps1 -Name "you"` (the key is read only from
+`ANTHROPIC_API_KEY`).
 
 ## Documentation
 
@@ -71,7 +100,8 @@ the fixes. Scenario C's evidence is the authored replay.
 | [Architecture](docs/ARCHITECTURE.md) | Both systems, agents and their boundaries, key decisions |
 | [Workflow and graph](docs/WORKFLOW.md) | Graph, gates, lifecycle, failure routing, approvals, re-planning, execution record |
 | [Scenarios](docs/SCENARIOS.md) | A, B, C walkthroughs with links to evidence |
-| [Setup](docs/SETUP.md) | Build, run, CLI reference, live mode |
+| [Run evidence](docs/runs/README.md) and [live runs](docs/runs/live/README.md) | Reports, audit logs, metrics and patches of every committed run |
+| [Setup](docs/SETUP.md) | Build, run, CLI reference, live recording (Windows and bash) |
 | [Testing strategy](docs/TESTING.md) | Test layers, coverage, what is not tested |
 | [Risks and trade-offs](docs/RISKS.md) | Choices, risks, security review |
 | [Assumptions and limitations](docs/ASSUMPTIONS.md) | Including requirement traceability |
