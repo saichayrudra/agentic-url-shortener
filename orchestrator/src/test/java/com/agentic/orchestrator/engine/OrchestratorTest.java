@@ -250,4 +250,21 @@ class OrchestratorTest {
         assertThat(o.state().node("planning").attempts).isEqualTo(2);
         assertThat(o.state().node("planning").lastFailureClass).isEqualTo("TIMEOUT");
     }
+
+    @Test
+    void aHungBuildCannotFreezeTheCoordinator() {
+        long saved = Orchestrator.lockWaitSeconds;
+        Orchestrator.lockWaitSeconds = 1;
+        try {
+            h.graph.node("build_and_test").orElseThrow().timeoutSeconds = 1;
+            h.build.hangMillis = 6000;
+            long start = System.nanoTime();
+            Orchestrator o = h.create("hung", "scripted");
+            assertThat(o.run()).isEqualTo(RunStatus.SAFE_STOPPED);
+            assertThat(o.state().stopReason).contains("did not release the workspace");
+            assertThat((System.nanoTime() - start) / 1_000_000).isLessThan(5_500); // stopped before the build ended
+        } finally {
+            Orchestrator.lockWaitSeconds = saved;
+        }
+    }
 }

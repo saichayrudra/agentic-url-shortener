@@ -6,7 +6,8 @@ public record LlmResponse(
         String source,
         String provenance,
         String promptSha256,
-        boolean promptMatchesRecording,
+        /** "matched" (replay, hash equal), "unverified" (replay of an authored recording without a hash), or "live". */
+        String promptCheck,
         long inputTokens,
         long outputTokens,
         long latencyMillis) {

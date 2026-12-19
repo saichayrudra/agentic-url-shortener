@@ -1,8 +1,11 @@
-run B-brownfield-persistent-defect (Brownfield: change a link's destination) in /tmp/runs-final/B-brownfield-persistent-defect
+run B-brownfield-persistent-defect (Brownfield: change a link's destination) in runs/B-brownfield-persistent-defect
+agents: replaying answers authored offline (not model output)
+note: injected fault 'persistent-defect': the authored second T2 answer repeats the defect, to exercise convergence detection and safe stop
+
   > requirement_analysis (attempt 1, first)
   > codebase_scan (attempt 1, first)
   ✓ requirement_analysis: 3 acceptance criteria, 0 open questions
-  ✓ codebase_scan: 46 files, 5 endpoints, 31 test methods
+  ✓ codebase_scan: 48 files, 5 endpoints, 33 test methods
   > planning (attempt 1, first)
   ✓ planning: 2 tasks
   > design (attempt 1, first)
@@ -29,4 +32,4 @@ run B-brownfield-persistent-defect (Brownfield: change a link's destination) in 
   ✗ build_and_test: TEST_FAILURE 1 test(s) failed: | com.agentic.shortener.link.UpdateLinkApiIntegrationTest#redirectUsesTheNewDestinationImmediately: Response header 'Location' expected:<https://example.com/after> but was:<https://example.com/before>
     -> SAFE_STOP [] (convergence)
   ■ SAFE STOP: the same failure happened 2 times; rework is not converging (workspace reset to baseline, failed state kept as tag failed-B-brownfield-persistent-defect)
-outcome: SAFE_STOPPED  (report: /tmp/runs-final/B-brownfield-persistent-defect/report.md)
+outcome: SAFE_STOPPED  (report: runs/B-brownfield-persistent-defect/report.md)

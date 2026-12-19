@@ -10,7 +10,19 @@ and are labelled `provenance: authored-offline` in every cassette and in every `
 audit event. They are realistic outputs, including realistic mistakes, chosen to exercise the
 engine. Everything around them is real: gates, policy checks, approvals, git checkpoints and
 rollbacks, re-planning, and every compile and test run is a real Maven build of the
-url-shortener. Running with `--mode live` replaces the recordings with the model.
+url-shortener. Running with `--mode live` replaces the recordings with the model, and
+`scripts/record-live.ps1` / `scripts/record-live.sh` records all three live (see
+[SETUP.md](SETUP.md#live-and-record-modes)).
+
+**Injected faults.** Two of the runs contain deliberate defects, labelled as such in
+`scenario.yaml` and on the third line of each console log:
+
+| Run | Injected fault | Purpose |
+|---|---|---|
+| B-brownfield | T2's first authored answer omits the redirect cache eviction | exercise regression detection, route-back and rollback |
+| B-brownfield-persistent-defect (`--fault persistent-defect`) | T2's second answer repeats the defect | exercise convergence detection and safe stop |
+
+Scenarios A and C contain no injected faults.
 
 ## A. Greenfield: bulk link creation
 
@@ -23,7 +35,7 @@ url-shortener. Running with `--mode live` replaces the recordings with the model
 | Planning | T1 service and types; T2 endpoint and rate-limit coverage, depends on T1 | `artifacts/task_plan`, `graph_expanded` event |
 | Design | MEDIUM risk (additive API), so no change approval required by policy | `artifacts/design` |
 | Implementation and tests | T1 then T2 (sequential by dependency) in parallel with the testing stage; each code task passed `policy_clean` and a real `mvn compile` | `checkpoint` events |
-| Build and test | 57 tests, 0 failures (53 existing + 4 new) | `artifacts/test_report` |
+| Build and test | 59 tests, 0 failures (55 existing + 4 new) | `artifacts/test_report` |
 | Review, docs, release | review APPROVE (every criterion mapped to a passing test); README and a usage guide; GO; human RELEASE approval | `report.md`, `release.patch` |
 
 Run: [`docs/runs/A-greenfield`](runs/A-greenfield/report.md)
@@ -35,13 +47,13 @@ destination immediately; show when a link was last changed.
 
 | Stage | What happened |
 |---|---|
-| Repository analysis | `codebase_scan` indexed 46 files, 5 endpoints, 31 test methods; design merged its impact list with 5 call sites computed from the code (`impact.computedCallers`). |
+| Repository analysis | `codebase_scan` indexed 48 files, 5 endpoints, 33 test methods (methods annotated `@Test` or `@ParameterizedTest`; surefire counts each parameterized case, hence 55 tests run); design merged its impact list with 5 call sites computed from the code (`impact.computedCallers`). |
 | Design, rejected | First design added a history table and entity. Risk HIGH (schema change), so it needed approval; the tech lead **rejected** it: "no history table ... keep the change minimal". |
 | Design, revised | The comment went back to the architect as feedback; the second design (nullable `updated_at`, evict-after-commit) was approved. |
 | Migration approval | T1 creates `V3__add_link_updated_at.sql`; the policy engine rates schema changes HIGH, so a human (dba) approved it before it was applied. |
-| Regression caught | T2's first attempt forgot to evict the redirect cache. The real test suite failed: `redirectUsesTheNewDestinationImmediately: expected <.../after> but was <.../before>`. |
+| Regression caught (injected fault) | T2's first attempt forgot to evict the redirect cache. The real test suite failed: `redirectUsesTheNewDestinationImmediately: expected <.../after> but was <.../before>`. |
 | Route-back and rollback | The router mapped the failing test's criterion (AC2) to T2, reverted T2's commit, and re-ran T2 with the failure as feedback. T1 was not touched. |
-| Recovery | Second attempt evicts after commit; 56 tests pass; review APPROVE; docs; GO. MTTR is measured from the failure to the green build. |
+| Recovery | Second attempt evicts after commit; 58 tests pass; review APPROVE; docs; GO. MTTR is measured from the failure to the green build. |
 
 Run: [`docs/runs/B-brownfield`](runs/B-brownfield/report.md)
 
@@ -60,7 +72,7 @@ released, exit code 2. Run: [`docs/runs/B-brownfield-persistent-defect`](runs/B-
 | Amendment | After the code tasks finished, the product owner amended the scope: existing links to denylisted domains must stop redirecting (v3). |
 | Selective re-plan | Analysis, planning, design and testing were invalidated (their inputs changed). The plan kept T1 and T2 byte-identical and added T3; their slices did not change, so **T1 and T2 were not re-run**. T3 became a new graph node. Testing's commit was reverted and it re-ran with the new criterion. |
 | Stale approval | The new design differs from the approved one, so the approval went **STALE** and a new approval was requested and given. |
-| Result | 59 tests pass; GO; human RELEASE approval. |
+| Result | 61 tests pass; GO; human RELEASE approval. |
 
 Run: [`docs/runs/C-ambiguous`](runs/C-ambiguous/report.md)
 
@@ -72,4 +84,5 @@ cd orchestrator && mvn test -Pscenarios        # the same, as assertions
 ```
 
 To drive the human checkpoints yourself, add `--decisions manual` to a `run` command and use
-`status`, `approve`, `reject`, `answer` and `resume` (see [SETUP.md](SETUP.md)).
+`status`, `approve`, `reject`, `answer` and `resume`, or add `--interactive --by NAME` to
+answer and approve at the console as the run reaches each checkpoint (see [SETUP.md](SETUP.md)).

@@ -1,12 +1,13 @@
-run C-ambiguous (Ambiguous: make links safer) in /tmp/runs-final/C-ambiguous
+run C-ambiguous (Ambiguous: make links safer) in runs/C-ambiguous
+agents: replaying answers authored offline (not model output)
   > requirement_analysis (attempt 1, first)
   > codebase_scan (attempt 1, first)
   ✗ requirement_analysis: CLARIFICATION_NEEDED 3 blocking question(s) need a human answer
     -> ESCALATE_HUMAN [] (clarify)
   ? requirement_analysis needs clarification (APR-1)
   > requirement_analysis (attempt 2, replan)
-  ✓ codebase_scan: 46 files, 5 endpoints, 31 test methods
   ✓ requirement_analysis: 2 acceptance criteria, 0 open questions
+  ✓ codebase_scan: 48 files, 5 endpoints, 33 test methods
   > planning (attempt 1, first)
   ✓ planning: 2 tasks
   > design (attempt 1, first)
@@ -36,7 +37,7 @@ run C-ambiguous (Ambiguous: make links safer) in /tmp/runs-final/C-ambiguous
   ✓ code_generation:T3: Answer 410 for existing links to denylisted domains
   ✓ testing: 3 criteria mapped to tests
   > build_and_test (attempt 1, first)
-  ✓ build_and_test: 59 tests, 0 failures, 0 errors, 0 compile errors
+  ✓ build_and_test: 61 tests, 0 failures, 0 errors, 0 compile errors
   > code_review (attempt 1, first)
   > documentation (attempt 1, first)
   ✓ code_review: APPROVE with 0 findings
@@ -45,4 +46,4 @@ run C-ambiguous (Ambiguous: make links safer) in /tmp/runs-final/C-ambiguous
   ? release_readiness needs RELEASE (APR-4, risk HIGH)
   ✓ release_readiness: GO (8 checks)
   ★ run completed; release tag release-C-ambiguous
-outcome: COMPLETED  (report: /tmp/runs-final/C-ambiguous/report.md)
+outcome: COMPLETED  (report: runs/C-ambiguous/report.md)

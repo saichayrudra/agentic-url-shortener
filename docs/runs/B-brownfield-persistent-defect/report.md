@@ -22,7 +22,7 @@
 | Re-planned nodes | 0 |
 | Incidents / recovered | 1 / 0 |
 | MTTR | n/a (nothing to recover) |
-| End-to-end latency | 27265 ms (27256 ms excluding 9 ms of human wait) |
+| End-to-end latency | 26676 ms (26669 ms excluding 7 ms of human wait) |
 | Approvals requested / stale | 3 / 0 |
 | LLM calls | 8 (0 in, 0 out tokens) |
 
@@ -31,7 +31,7 @@
 | Node | Task | Agent | Status | Attempts | Retries | Approval | Depends on | Outputs | Last failure |
 |---|---|---|---|---|---|---|---|---|---|
 | requirement_analysis |  | requirement-analysis | SUCCEEDED | 1 | 0 | NOT_REQUIRED |  | requirements@v1#5a03a2afaed0 |  |
-| codebase_scan |  | codebase-scan | SUCCEEDED | 1 | 0 | NOT_REQUIRED |  | codebase_index@v1#b4d60ff9143e |  |
+| codebase_scan |  | codebase-scan | SUCCEEDED | 1 | 0 | NOT_REQUIRED |  | codebase_index@v1#bcd9eceeac72 |  |
 | planning |  | planning | SUCCEEDED | 1 | 0 | NOT_REQUIRED | requirement_analysis, codebase_scan | task_plan@v1#835f5b910574 |  |
 | design |  | architecture | SUCCEEDED | 2 | 1 | APPROVED APR-2 | planning | design@v1#8dae603ba738 | APPROVAL_REJECTED |
 | code_generation |  | code-generation | SKIPPED | 0 | 0 | NOT_REQUIRED | design |  |  |
@@ -55,6 +55,6 @@
 
 | Node | Failure | Opened | Recovered | Time to recover |
 |---|---|---|---|---|
-| build_and_test | TEST_FAILURE | 2026-12-19T01:56:48.647313133Z | not recovered |  |
+| build_and_test | TEST_FAILURE | 2026-12-19T03:09:33.180278691Z | not recovered |  |
 
 Files: `state.json` (execution record), `audit.jsonl` (hash-chained events), `metrics.json`, `artifacts/` (every versioned artifact), `release.patch` (when released).

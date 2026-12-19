@@ -24,8 +24,8 @@ Expect about two minutes; most of it is real Maven builds inside the runs.
 
 ```bash
 cd url-shortener
-mvn test                 # 53 unit and integration tests
-mvn spring-boot:run      # http://localhost:8080
+mvn test                 # 55 unit and integration tests
+mvn spring-boot:run -Dspring-boot.run.profiles=local      # http://localhost:8080
 ```
 
 ```bash
@@ -35,14 +35,16 @@ curl -i localhost:8080/docs                                   # 302 to https://e
 curl -s localhost:8080/api/v1/links/docs/stats -H 'X-Admin-Key: change-me-admin-key'
 ```
 
-Set `SHORTENER_ADMIN_KEY` and `SHORTENER_BASE_URL` for anything beyond local use. API and
+Without the `local` profile the service refuses to start while the admin key or the visitor
+salt is still a placeholder. Set `SHORTENER_ADMIN_KEY` (16+ characters), `SHORTENER_VISITOR_SALT`
+and `SHORTENER_BASE_URL` for anything beyond local use. API and
 configuration: [`url-shortener/README.md`](../url-shortener/README.md).
 
 ## Orchestrator
 
 ```bash
 cd orchestrator
-mvn package                      # 39 unit and engine tests, builds target/orchestrator.jar
+mvn package                      # 60 unit and engine tests, builds target/orchestrator.jar
 mvn test -Pscenarios             # 5 end-to-end scenario runs with real Maven builds (~2 min)
 cd ..
 ```
@@ -68,24 +70,59 @@ java -jar $JAR metrics runs/<run-id>     # metrics recomputed from the audit log
 ```
 
 Options for `run`: `--source DIR` (default `url-shortener`), `--runs DIR` (default `runs`),
-`--run-id ID`, `--mode replay|live|record`, `--fault NAME`, `--decisions scripted|manual`,
-`--graph FILE`, `--offline` (Maven offline). Exit codes: 0 completed, 2 safe-stopped,
+`--run-id ID`, `--mode replay|live|record`, `--recording authored|live`, `--fault NAME`,
+`--decisions scripted|manual`, `--interactive --by NAME` (answer and approve at the console
+instead of with separate commands), `--graph FILE`, `--offline` (Maven offline).
+`export RUN_DIR DEST_DIR` verifies a run's audit chain and copies its evidence without the
+workspace. Exit codes: 0 completed, 2 safe-stopped,
 3 paused for a human, 1 error.
 
 ### Live and record modes
 
-Live mode sends the agents' prompts to the Anthropic API instead of reading recordings:
+Live mode sends the agents' prompts to the Anthropic API instead of reading recordings. Record
+mode does the same and also saves every answer, with the SHA-256 of its prompt, under
+`scenarios/<s>/live/cassettes`. The key is read only from the environment (`ANTHROPIC_API_KEY`);
+never put it in a file in this repository. Builds started by the orchestrator get a scrubbed
+environment, so neither the key nor other secrets reach generated code or its tests. Without a
+key, live and record modes stop before any work starts.
 
-```bash
-export ANTHROPIC_API_KEY=...            # read by the Anthropic Java SDK
-export ORCH_MODEL=claude-opus-5-5       # default; ORCH_FALLBACK_MODEL defaults to claude-opus-4-8
-java -jar $JAR run --scenario scenarios/A-greenfield --mode live --decisions manual
-java -jar $JAR run --scenario scenarios/A-greenfield --mode record   # also writes cassettes (provenance recorded-live)
+One command records A, B and C live and exports the evidence:
+
+```powershell
+# Windows PowerShell (after: setx ANTHROPIC_API_KEY "..." and opening a new window)
+powershell -ExecutionPolicy Bypass -File scripts\record-live.ps1 -Name "your name"
 ```
 
-Live mode has not been exercised in this submission (no key was available); see
-[ASSUMPTIONS.md](ASSUMPTIONS.md). A model's answers will differ from the authored recordings,
-so a live run may take other paths through the graph, which the engine is built to handle.
+```bash
+# macOS / Linux
+export ANTHROPIC_API_KEY=...   # in your shell, not in a file
+scripts/record-live.sh "your name"
+```
+
+A and B use scripted decisions. C is a manually approved run: the console asks you to answer
+the clarification questions and to approve or reject the design and the release, and records
+you as the approver. The results go to `docs/runs/live/<run>` and the recordings to
+`scenarios/*/live`; the script prints the `git add` and `git commit` commands at the end.
+
+Replay a live recording, offline, with `--recording live`:
+
+```bash
+java -jar $JAR run --scenario scenarios/A-greenfield --recording live
+```
+
+Replay checks each prompt against the hash stored with its answer. If the engine now builds a
+different prompt, the node stops with RECORDING_STALE and asks you to re-record, so a replay
+can never pass off an answer to an old prompt as current. The authored recordings have no
+hash (they were written by hand) and the run says so on its second line.
+
+Model choice: `ORCH_MODEL` (default `claude-opus-5-5`), `ORCH_FALLBACK_MODEL` (default
+`claude-opus-4-8`). Authentication and configuration errors (401, 403, 400) stop the run at
+once; only timeouts, 408/409/429 and 5xx are retried.
+
+Live mode had not been run when this was written (no key was available in the build
+environment); see [ASSUMPTIONS.md](ASSUMPTIONS.md). A model's answers will differ from the
+authored ones, so a live run may take other paths through the graph, which the engine is built
+to handle.
 
 ## CI
 

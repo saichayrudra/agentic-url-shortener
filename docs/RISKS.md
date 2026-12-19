@@ -8,7 +8,7 @@
 | Real Maven builds inside every run | "Tests pass" is a fact, not an agent's claim | Runs take 15 to 30 seconds each; needs JDK and Maven. |
 | Deterministic review and release agents | Release decisions rest on recorded facts (surefire results, diff, audit chain) | They catch only what their rules check: no semantic review of design quality. An LLM reviewer could be added as advisory, not as a gate. |
 | Code tasks see only their task slice | Precise invalidation on re-plan; smaller prompts | A task cannot notice a cross-cutting concern outside its slice; the design stage must capture it. |
-| One coordinator thread | No races on the execution record; easy to reason about | Throughput is bounded by one engine per run (fine for SDLC workflows that are minutes long). |
+| One coordinator thread | Only one thread writes the execution record; easy to reason about | Throughput is bounded by one engine per run (fine for SDLC workflows that are minutes long). Agents read the run state concurrently through a shared reference; correctness relies on graph ordering, not on an immutable snapshot. |
 | Edit operations by exact find/replace | Edits fail loudly (PATCH_CONFLICT) instead of applying to the wrong place | Models must quote existing code exactly; whole-file replace is allowed as an alternative. |
 | Workspace lock around apply and build | A build never sees half-applied edits | Parallel code tasks serialize at apply time (not during generation). |
 | H2 in PostgreSQL mode | Zero-setup demo | Not proof of PostgreSQL behaviour; production would run the same Flyway migrations on PostgreSQL and test with Testcontainers. |
@@ -28,20 +28,30 @@
 | Flaky tests trigger wrong route-backs | Medium / Medium | Found and fixed one (click flush race); failures carry test ids so owners are precise | No automatic flaky-test detection (re-run once before routing). |
 | Unrelated test failures routed to the wrong task | Low / Medium | Owners come from criteria and file hints; unknown owners route to all code tasks | Can cost an extra attempt before convergence stops the run. |
 | Prompt injection through requirements or code comments | Medium / Medium | Agents cannot act directly; every effect goes through policy, gates and approvals | Content is not screened before it reaches the model. |
-| Live model output differs from the recordings | High / Low | Engine handles any path: retries with feedback, route-back, clarification, safe stop | Not demonstrated with a live model here. |
+| Live model output differs from the recordings | High / Low | Engine handles any path: retries with feedback, route-back, clarification, safe stop | Not yet demonstrated with a live model; `scripts/record-live.ps1` / `.sh` records A, B and C in one command. |
+| Generated tests run with the developer's privileges | Medium / High | Builds get a scrubbed environment (an allowlist; API keys and tokens are removed); generated tests may not start processes, read environment variables, open network connections, read home-directory credentials or call `System.exit` (policy, enforced on `src/test` too); builds have a hard timeout that kills the process tree | Pattern rules can be evaded by reflection or obfuscation. The production answer is to run builds in a container or VM with no network and no credentials. |
+| A hung build blocks the run | Low / Medium | The build runner kills the process tree at its timeout; if a node still does not release the workspace, the coordinator safe-stops the run instead of waiting | A JVM thread that ignores interrupts can outlive the run inside the same process until exit. |
+| Replayed answers no longer match current prompts | Medium / Medium | Recorded-live answers carry a prompt hash; a mismatch stops the run (RECORDING_STALE) | Hand-authored answers have no hash and are labelled `unverified`. |
 
 ## Security review of the shortener
 
-- Open redirect and SSRF: only http/https, no credentials, no private, loopback, link-local,
-  CGNAT, ULA or metadata hosts, including numeric IP encodings. DNS rebinding (a public name
-  that later resolves to a private address) is not covered because the service never fetches
-  the destination itself.
+- Open-redirect and internal-network protection: only http/https, no credentials, no private,
+  loopback, link-local, CGNAT, ULA or metadata hosts, including numeric IP encodings. This
+  stops the service from being used to send users to internal addresses. It is not SSRF
+  protection in the strict sense, because the service never fetches the destination itself;
+  for the same reason DNS rebinding (a public name that later resolves to a private address)
+  is not covered.
 - Enumeration: 7-character base62 codes from `SecureRandom` (about 3.5 x 10^12 values); no
   listing endpoint.
 - Admin operations need an API key compared in constant time. The default key in
-  `application.yml` is for local use only and must be overridden (`SHORTENER_ADMIN_KEY`);
-  production should fail to start with the default.
+  `application.yml` is for local use only. Outside the `local` and `test` profiles the service
+  refuses to start while the admin key (`SHORTENER_ADMIN_KEY`, 16+ characters) or the visitor
+  salt (`SHORTENER_VISITOR_SALT`) is a placeholder.
 - Privacy: no raw IPs stored; visitor ids are salted, truncated hashes.
-- Abuse: per-client rate limit on creation; domain denylist delivered by scenario C (in its
-  release patch, not merged into the module).
+- Abuse: thin by design for a prototype. Only link creation is rate-limited (per client IP,
+  in memory); redirects and stats are not. Lookups of unknown codes are not cached, so a flood
+  of random codes reaches the database. The limiter keeps one bucket per IP with no eviction,
+  so its map grows with the number of distinct clients. Production: a shared limiter with
+  bounded, expiring state, a short negative cache for unknown codes, and limits at the edge.
+  The domain denylist from scenario C stays in its release patch, not merged into the module.
 - Errors never expose stack traces or internals.

@@ -3,7 +3,7 @@
     "artifacts" : {
       "release_report" : {
         "recommendation" : "GO",
-        "workspaceHead" : "c1367f1f82eed7c0d6c5c20fbeef6866e073c42c",
+        "workspaceHead" : "9426d552aecb1ef4b9cfe8059eae9a7764777c21",
         "diffStat" : "README.md                                          |   4 +\n src/main/java/com/agentic/shortener/link/Link.java |  13 +++\n .../com/agentic/shortener/link/LinkController.java |   8 ++\n .../com/agentic/shortener/link/LinkResponse.java   |   3 +-\n .../com/agentic/shortener/link/LinkService.java    |  17 ++++\n .../agentic/shortener/link/UpdateLinkRequest.java  |   7 ++\n .../db/migration/V3__add_link_updated_at.sql       |   2 +\n .../link/UpdateLinkApiIntegrationTest.java         | 105 +++++++++++++++++++++\n 8 files changed, 158 insertions(+), 1 deletion(-)",
         "checks" : [ {
           "id" : "all-stages-succeeded",
@@ -12,7 +12,7 @@
         }, {
           "id" : "tests-green",
           "passed" : true,
-          "detail" : "56 tests run, 0 failures"
+          "detail" : "58 tests run, 0 failures"
         }, {
           "id" : "tested-code-is-released-code",
           "passed" : true,
@@ -47,9 +47,9 @@
     "summary" : "GO (8 checks)"
   },
   "inputs" : {
-    "review" : "ae045fd549681c86bba0734b11e23899b1fd74b84c84d39b51241b577d9508e6",
+    "review" : "e59ab598dbe7f50966b0af4a0b09f07f6ac75cdf9e8e92e5bb6588c6a42729e3",
     "docs_changes" : "bc28d47e1b725e1fcda44a2f6de1f48453f834401ad03e5e4693aa9abc203444",
-    "test_report" : "42d3f75377092491ee257f86b3c6f4e77b781802813dfa65e452a9f15a5f7f16"
+    "test_report" : "8a8b4304f98a4e42d34c5df86d6a179d7835bcfd341a59afc3010da34d569630"
   },
   "risk" : "LOW"
 }

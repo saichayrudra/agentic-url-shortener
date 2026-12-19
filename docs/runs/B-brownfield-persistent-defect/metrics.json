@@ -18,11 +18,11 @@
   "incidentLog" : [ {
     "nodeId" : "build_and_test",
     "failureClass" : "TEST_FAILURE",
-    "openedAt" : "2026-12-19T01:56:48.647313133Z"
+    "openedAt" : "2026-12-19T03:09:33.180278691Z"
   } ],
-  "endToEndLatencyMillis" : 27265,
-  "humanWaitMillis" : 9,
-  "activeLatencyMillis" : 27256,
+  "endToEndLatencyMillis" : 26676,
+  "humanWaitMillis" : 7,
+  "activeLatencyMillis" : 26669,
   "approvalsRequested" : 3,
   "approvalsStale" : 0,
   "clarifications" : 0,

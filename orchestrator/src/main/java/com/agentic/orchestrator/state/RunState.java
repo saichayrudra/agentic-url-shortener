@@ -17,6 +17,8 @@ public class RunState {
     public String scenarioDir;
     public String mode;
     public String fault;
+    /** Which recordings replay uses: authored (offline) or live (recorded from the API). */
+    public String recording;
     public String decisionsMode;
     public int requirementVersion = 1;
     public RunStatus status = RunStatus.RUNNING;

@@ -7,6 +7,10 @@ public enum FailureClass {
     AGENT_ERROR,
     /** Replay mode has no recording for this call; a configuration error, never retried. */
     RECORDING_MISSING,
+    /** Replay has a recording made for a different prompt (prompts or inputs changed); re-record it. */
+    RECORDING_STALE,
+    /** Credentials, model or request are wrong (HTTP 4xx); retrying cannot help. */
+    LLM_CONFIG,
     TIMEOUT,
     GATE_FAILED,
     PATCH_CONFLICT,

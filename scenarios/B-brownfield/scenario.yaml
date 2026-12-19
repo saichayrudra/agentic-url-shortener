@@ -10,3 +10,10 @@ description: >
   detects that it is not converging and safe-stops back to the baseline.
 requirementFile: requirement.md
 decisionsFile: human-decisions.yaml
+notice: >
+  Injected defect: the authored first answer for code_generation:T2 deliberately omits the
+  redirect cache eviction, to exercise regression detection, route-back and rollback.
+faults:
+  persistent-defect: >
+    the authored second T2 answer repeats the defect, to exercise convergence detection and
+    safe stop

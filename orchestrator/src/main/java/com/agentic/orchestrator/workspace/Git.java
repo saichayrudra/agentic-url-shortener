@@ -25,6 +25,9 @@ final class Git {
         cmd.add("user.email=orchestrator@localhost");
         cmd.add("-c");
         cmd.add("commit.gpgsign=false");
+        cmd.add("-c");
+        cmd.add("core.autocrlf=false"); // byte-exact checkouts on Windows too, so edits and hashes match
+
         cmd.addAll(List.of(args));
         try {
             Process p = new ProcessBuilder(cmd).directory(dir.toFile()).redirectErrorStream(true).start();

@@ -117,6 +117,9 @@ public class Orchestrator {
     private final AuditLog audit;
     private final Workspace workspace;
     private final AgentRegistry agents;
+    /** How long the coordinator waits for a timed-out worker to release the workspace (tests lower it). */
+    static long lockWaitSeconds = 30;
+
     private final Gates gates;
     private final GraphValidator validator;
     private final PolicyEngine policy = new PolicyEngine();
@@ -402,9 +405,22 @@ public class Orchestrator {
         Instant now = clock.instant();
         for (Map.Entry<String, Running> e : new ArrayList<>(running.entrySet())) {
             if (!now.isBefore(e.getValue().deadline())) {
-                e.getValue().future().cancel(true);
+                e.getValue().future().cancel(true); // interrupts the worker; a running build is killed
                 running.remove(e.getKey());
-                workspace.lock().lock();
+                // Never block the coordinator on a worker that ignores the interrupt: if the lock does not
+                // come free in time, stop the run safely instead of hanging.
+                boolean locked;
+                try {
+                    locked = workspace.lock().tryLock(lockWaitSeconds, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    locked = false;
+                }
+                if (!locked) {
+                    safeStop("node '" + e.getKey() + "' timed out and did not release the workspace within "
+                            + lockWaitSeconds + "s", Failure.of(FailureClass.TIMEOUT, "workspace lock not released"));
+                    return;
+                }
                 try {
                     workspace.discardUncommitted();
                 } finally {
@@ -498,10 +514,16 @@ public class Orchestrator {
         } catch (PatchConflictException e) {
             return new Failed(spec.id, Failure.of(FailureClass.PATCH_CONFLICT, e.getMessage()));
         } catch (LlmException e) {
-            FailureClass cls = e.getMessage().startsWith("no recording") ? FailureClass.RECORDING_MISSING
-                    : e.getMessage().startsWith("LLM budget") ? FailureClass.BUDGET_EXHAUSTED
-                    : e.retryable() ? FailureClass.AGENT_ERROR : FailureClass.AGENT_ERROR;
+            FailureClass cls = switch (e.kind()) {
+                case TRANSIENT -> FailureClass.AGENT_ERROR;
+                case CONFIG -> FailureClass.LLM_CONFIG;
+                case RECORDING_MISSING -> FailureClass.RECORDING_MISSING;
+                case RECORDING_STALE -> FailureClass.RECORDING_STALE;
+                case BUDGET -> FailureClass.BUDGET_EXHAUSTED;
+            };
             return new Failed(spec.id, Failure.of(cls, e.getMessage()));
+        } catch (com.agentic.orchestrator.build.MavenBuildRunner.BuildTimeoutException e) {
+            return new Failed(spec.id, Failure.of(FailureClass.TIMEOUT, e.getMessage()));
         } catch (Exception e) {
             if (Thread.currentThread().isInterrupted()) {
                 return new Failed(spec.id, Failure.of(FailureClass.TIMEOUT, "interrupted"));
@@ -541,7 +563,7 @@ public class Orchestrator {
         return (system, prompt, maxTokens) -> {
             int total = llmCalls.incrementAndGet();
             if (total > staticGraph.budgets.maxLlmCalls) {
-                throw new LlmException("LLM budget of " + staticGraph.budgets.maxLlmCalls + " calls exhausted", false);
+                throw new LlmException("LLM budget of " + staticGraph.budgets.maxLlmCalls + " calls exhausted", LlmException.Kind.BUDGET);
             }
             NodeState ns = state.node(spec.id);
             int index;
@@ -551,7 +573,7 @@ public class Orchestrator {
             LlmResponse r = llm.complete(new LlmRequest(agentName, spec.id, index, system, prompt, maxTokens));
             ObjectNode d = Json.object().put("callIndex", index).put("mode", llm.mode()).put("source", r.source())
                     .put("provenance", r.provenance()).put("model", r.model()).put("promptSha256", r.promptSha256())
-                    .put("promptMatchesRecording", r.promptMatchesRecording()).put("inputTokens", r.inputTokens())
+                    .put("promptCheck", r.promptCheck()).put("inputTokens", r.inputTokens())
                     .put("outputTokens", r.outputTokens()).put("latencyMillis", r.latencyMillis());
             audit.append("llm_call", spec.id, spec.taskId, agentName, d);
             return r;
@@ -1011,16 +1033,29 @@ public class Orchestrator {
         }
         cancelRunning();
         String tag = "failed-" + state.runId;
-        workspace.lock().lock();
+        boolean locked;
         try {
-            workspace.commit("state at safe stop");
-            workspace.tag(tag);
-            workspace.resetHard(state.baselineCommit);
-        } finally {
-            workspace.lock().unlock();
+            locked = workspace.lock().tryLock(lockWaitSeconds, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            locked = false;
         }
-        audit.append("rollback", null, Json.object().put("scope", "run").put("to", state.baselineCommit)
-                .put("preservedAs", tag).put("reason", "safe stop"));
+        if (locked) {
+            try {
+                workspace.commit("state at safe stop");
+                workspace.tag(tag);
+                workspace.resetHard(state.baselineCommit);
+            } finally {
+                workspace.lock().unlock();
+            }
+            audit.append("rollback", null, Json.object().put("scope", "run").put("to", state.baselineCommit)
+                    .put("preservedAs", tag).put("reason", "safe stop"));
+        } else {
+            // A stuck worker still holds the workspace. The run stops anyway; the workspace is left as is
+            // (it is an isolated copy, never the source tree) and the audit says so.
+            tag = "(not tagged: workspace still locked)";
+            audit.append("rollback_skipped", null, Json.object().put("reason", "workspace lock not released"));
+        }
         state.status = RunStatus.SAFE_STOPPED;
         state.stopReason = reason;
         state.finishedAt = clock.instant();

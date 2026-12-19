@@ -6,9 +6,12 @@ analytics. It is also the codebase the orchestrator works on in the demo scenari
 ## Run
 
 ```bash
-mvn spring-boot:run            # http://localhost:8080, H2 file database in ./data
-SHORTENER_ADMIN_KEY=secret SHORTENER_BASE_URL=https://sho.rt mvn spring-boot:run
+mvn spring-boot:run -Dspring-boot.run.profiles=local   # http://localhost:8080, H2 file database in ./data
+SHORTENER_ADMIN_KEY=<16+ chars> SHORTENER_VISITOR_SALT=<random> SHORTENER_BASE_URL=https://sho.rt mvn spring-boot:run
 ```
+
+Outside the `local` and `test` profiles the service refuses to start while the admin key or
+the visitor salt is a placeholder (`InsecureDefaultsCheck`).
 
 ## API
 
@@ -27,7 +30,8 @@ Errors are RFC 7807 problem documents with a stable `code` property.
 | Property | Env | Default |
 |---|---|---|
 | `shortener.base-url` | `SHORTENER_BASE_URL` | `http://localhost:8080` |
-| `shortener.admin-api-key` | `SHORTENER_ADMIN_KEY` | `change-me-admin-key` (override it) |
+| `shortener.admin-api-key` | `SHORTENER_ADMIN_KEY` | `change-me-admin-key` (placeholder; startup fails outside `local`) |
+| `shortener.clicks.visitor-salt` | `SHORTENER_VISITOR_SALT` | `change-me-visitor-salt` (placeholder; startup fails outside `local`) |
 | `shortener.rate-limit.capacity` / `refill-per-minute` | | 20 / 20 per client IP |
 | `shortener.block-private-hosts` | | `true` |
 

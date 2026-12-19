@@ -19,7 +19,7 @@ import java.util.function.Function;
  * budget exhausted (run attempts or route-backs)  -> SAFE_STOP
  * same rework failure (policy, compile, test,
  *   review) seen twice with the same signature    -> SAFE_STOP   (rework is not converging)
- * RECORDING_MISSING, BUDGET_EXHAUSTED              -> SAFE_STOP   (configuration, not transient)
+ * RECORDING_MISSING/STALE, LLM_CONFIG, BUDGET_EXHAUSTED -> SAFE_STOP (configuration, not transient)
  * CLARIFICATION_NEEDED                             -> ESCALATE_HUMAN
  * AGENT_OUTPUT_INVALID, AGENT_ERROR, TIMEOUT,
  *   GATE_FAILED, PATCH_CONFLICT, APPROVAL_REJECTED,
@@ -58,7 +58,7 @@ public class FailureRouter {
                     "the same failure happened " + seen + " times; rework is not converging");
         }
         return switch (failure.failureClass()) {
-            case RECORDING_MISSING, BUDGET_EXHAUSTED -> RouteDecision.of(Action.SAFE_STOP, "non-retryable",
+            case RECORDING_MISSING, RECORDING_STALE, LLM_CONFIG, BUDGET_EXHAUSTED -> RouteDecision.of(Action.SAFE_STOP, "non-retryable",
                     failure.failureClass() + " cannot be fixed by retrying");
             case CLARIFICATION_NEEDED -> RouteDecision.of(Action.ESCALATE_HUMAN, "clarify",
                     "blocking open questions need a human answer");

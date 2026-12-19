@@ -29,14 +29,23 @@ public class ReplayLlmClient implements LlmClient {
             if (Files.exists(file)) {
                 Cassette c = Json.read(file, Cassette.class);
                 String promptHash = Json.sha256(request.system() + "\n\n" + request.prompt());
-                boolean matches = c.promptSha256 == null || c.promptSha256.equals(promptHash);
+                String check;
+                if (c.promptSha256 == null) {
+                    check = "unverified"; // authored offline: there was no real prompt to hash
+                } else if (c.promptSha256.equals(promptHash)) {
+                    check = "matched";
+                } else {
+                    throw new LlmException("recording " + key + " was made for a different prompt (recorded "
+                            + c.promptSha256.substring(0, 12) + ", now " + promptHash.substring(0, 12)
+                            + "); re-record it with --mode record", LlmException.Kind.RECORDING_STALE);
+                }
                 String text = c.response.isTextual() ? c.response.asText() : Json.pretty(c.response);
                 return new LlmResponse(text, c.model, "replay:" + dir.getFileName() + "/" + key,
-                        c.provenance, promptHash, matches, c.inputTokens, c.outputTokens, 0);
+                        c.provenance, promptHash, check, c.inputTokens, c.outputTokens, 0);
             }
         }
         throw new LlmException("no recording for " + key + " in " + cassetteDirs
-                + " (record it with --mode record, or the agent asked something new)", false);
+                + " (record it with --mode record, or the agent asked something new)", LlmException.Kind.RECORDING_MISSING);
     }
 
     @Override

@@ -21,8 +21,8 @@
 | Rollback rate | 7.1% (1 rollbacks) |
 | Re-planned nodes | 0 |
 | Incidents / recovered | 1 / 1 |
-| MTTR | 11779 ms |
-| End-to-end latency | 26474 ms (26462 ms excluding 12 ms of human wait) |
+| MTTR | 12501 ms |
+| End-to-end latency | 28382 ms (28370 ms excluding 12 ms of human wait) |
 | Approvals requested / stale | 4 / 0 |
 | LLM calls | 9 (0 in, 0 out tokens) |
 
@@ -31,15 +31,15 @@
 | Node | Task | Agent | Status | Attempts | Retries | Approval | Depends on | Outputs | Last failure |
 |---|---|---|---|---|---|---|---|---|---|
 | requirement_analysis |  | requirement-analysis | SUCCEEDED | 1 | 0 | NOT_REQUIRED |  | requirements@v1#5a03a2afaed0 |  |
-| codebase_scan |  | codebase-scan | SUCCEEDED | 1 | 0 | NOT_REQUIRED |  | codebase_index@v1#b4d60ff9143e |  |
+| codebase_scan |  | codebase-scan | SUCCEEDED | 1 | 0 | NOT_REQUIRED |  | codebase_index@v1#bcd9eceeac72 |  |
 | planning |  | planning | SUCCEEDED | 1 | 0 | NOT_REQUIRED | requirement_analysis, codebase_scan | task_plan@v1#835f5b910574 |  |
 | design |  | architecture | SUCCEEDED | 2 | 1 | APPROVED APR-2 | planning | design@v1#8dae603ba738 | APPROVAL_REJECTED |
 | code_generation |  | code-generation | SKIPPED | 0 | 0 | NOT_REQUIRED | design |  |  |
 | testing |  | testing | SUCCEEDED | 1 | 0 | NOT_REQUIRED | design | test_plan@v1#d39bcdabf09b |  |
-| build_and_test |  | build-test | SUCCEEDED | 2 | 0 | NOT_REQUIRED | testing, code_generation:T1, code_generation:T2 | test_report@v1#42d3f7537709 | TEST_FAILURE |
-| code_review |  | code-review | SUCCEEDED | 1 | 0 | NOT_REQUIRED | build_and_test | review@v1#ae045fd54968 |  |
+| build_and_test |  | build-test | SUCCEEDED | 2 | 0 | NOT_REQUIRED | testing, code_generation:T1, code_generation:T2 | test_report@v1#8a8b4304f98a | TEST_FAILURE |
+| code_review |  | code-review | SUCCEEDED | 1 | 0 | NOT_REQUIRED | build_and_test | review@v1#e59ab598dbe7 |  |
 | documentation |  | documentation | SUCCEEDED | 1 | 0 | NOT_REQUIRED | build_and_test | docs_changes@v1#bc28d47e1b72 |  |
-| release_readiness |  | release-readiness | SUCCEEDED | 1 | 0 | APPROVED APR-4 | code_review, documentation | release_report@v1#4df2be910ba9 |  |
+| release_readiness |  | release-readiness | SUCCEEDED | 1 | 0 | APPROVED APR-4 | code_review, documentation | release_report@v1#dd392a90e15e |  |
 | code_generation:T1 | T1 | code-generation | SUCCEEDED | 1 | 0 | APPROVED APR-3 | design | code_changes:T1@v1#87b11ce038dd |  |
 | code_generation:T2 | T2 | code-generation | SUCCEEDED | 2 | 0 | NOT_REQUIRED | design, code_generation:T1 | code_changes:T2@v2#ceab757fbf50 |  |
 
@@ -56,12 +56,12 @@
 
 | Node | Failure | Opened | Recovered | Time to recover |
 |---|---|---|---|---|
-| build_and_test | TEST_FAILURE | 2026-12-19T01:56:20.890761831Z | 2026-12-19T01:56:32.669002055Z | 11779 ms |
+| build_and_test | TEST_FAILURE | 2026-12-19T03:09:04.641530061Z | 2026-12-19T03:09:17.142460295Z | 12501 ms |
 
 ## Release readiness: GO
 
 - [x] all-stages-succeeded: every stage before release succeeded
-- [x] tests-green: 56 tests run, 0 failures
+- [x] tests-green: 58 tests run, 0 failures
 - [x] tested-code-is-released-code: only documentation changed after the tested commit
 - [x] review-approved: review verdict APPROVE
 - [x] no-pending-approvals: no approvals waiting

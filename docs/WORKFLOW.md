@@ -101,7 +101,10 @@ The router is a rule table (`failure/FailureRouter.java`). Order of checks:
 | COMPILE_TEST | **ROUTE_BACK** to testing |
 | TEST_FAILURE | **ROUTE_BACK** to the code tasks owning the failing criteria or files |
 | REVIEW_BLOCKING | **ROUTE_BACK** to the owning code tasks |
-| RECORDING_MISSING, BUDGET_EXHAUSTED | **SAFE_STOP** (retrying cannot help) |
+| RECORDING_MISSING, RECORDING_STALE, LLM_CONFIG, BUDGET_EXHAUSTED | **SAFE_STOP** (retrying cannot help: a missing answer, an answer recorded for a different prompt, an authentication or configuration error from the API, or a spent budget) |
+
+AGENT_ERROR covers only transient model errors (timeouts, 408/409/429, 5xx, truncated
+answers); those are retried.
 
 Route-back reverts the target nodes' commits, re-runs them with the failure as feedback, and
 re-runs everything downstream. It is limited by the route-back budget.

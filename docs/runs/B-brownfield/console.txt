@@ -1,8 +1,10 @@
-run B-brownfield (Brownfield: change a link's destination) in /tmp/runs-final/B-brownfield
+run B-brownfield (Brownfield: change a link's destination) in runs/B-brownfield
+agents: replaying answers authored offline (not model output)
+note: Injected defect: the authored first answer for code_generation:T2 deliberately omits the redirect cache eviction, to exercise regression detection, route-back and rollback.
   > requirement_analysis (attempt 1, first)
   > codebase_scan (attempt 1, first)
   ✓ requirement_analysis: 3 acceptance criteria, 0 open questions
-  ✓ codebase_scan: 46 files, 5 endpoints, 31 test methods
+  ✓ codebase_scan: 48 files, 5 endpoints, 33 test methods
   > planning (attempt 1, first)
   ✓ planning: 2 tasks
   > design (attempt 1, first)
@@ -26,7 +28,7 @@ run B-brownfield (Brownfield: change a link's destination) in /tmp/runs-final/B-
   > code_generation:T2 (attempt 2, route_back)
   ✓ code_generation:T2: Evict the redirect cache entry after the update is committed
   > build_and_test (attempt 2, rerun)
-  ✓ build_and_test: 56 tests, 0 failures, 0 errors, 0 compile errors
+  ✓ build_and_test: 58 tests, 0 failures, 0 errors, 0 compile errors
   > code_review (attempt 1, first)
   > documentation (attempt 1, first)
   ✓ code_review: APPROVE with 0 findings
@@ -35,4 +37,4 @@ run B-brownfield (Brownfield: change a link's destination) in /tmp/runs-final/B-
   ? release_readiness needs RELEASE (APR-4, risk HIGH)
   ✓ release_readiness: GO (8 checks)
   ★ run completed; release tag release-B-brownfield
-outcome: COMPLETED  (report: /tmp/runs-final/B-brownfield/report.md)
+outcome: COMPLETED  (report: runs/B-brownfield/report.md)

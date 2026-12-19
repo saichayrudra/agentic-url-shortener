@@ -25,4 +25,8 @@ management:
 
 shortener:
   base-url: ${SHORTENER_BASE_URL:http://localhost:8080}
+  # Placeholders for local development only: the service refuses to start with them unless the
+  # 'local' or 'test' profile is active (see InsecureDefaultsCheck).
   admin-api-key: ${SHORTENER_ADMIN_KEY:change-me-admin-key}
+  clicks:
+    visitor-salt: ${SHORTENER_VISITOR_SALT:change-me-visitor-salt}

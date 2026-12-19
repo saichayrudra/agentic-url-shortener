@@ -74,7 +74,7 @@
   "inputs" : {
     "requirements" : "216ae6ebd7b05e432f852743c31f7274e691474f351b12078c05aaa539f72522",
     "task_plan" : "4bfc37ba4507f51598e8be5bda7dcc9fc2b84a7b528574ee33bcffb251be7e27",
-    "codebase_index" : "b4d60ff9143e3ce347503f22230c90f872227adf50e9b57982659a1f10c1b99f"
+    "codebase_index" : "bcd9eceeac72acd347bb9f04f9365a367783e9cd6718315668a6420d52c04ef2"
   },
   "risk" : "HIGH"
 }

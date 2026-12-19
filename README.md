@@ -6,7 +6,7 @@ code review, documentation, release readiness) to a verified, reviewable change,
 production-style URL shortener service it builds on.
 
 - **`url-shortener/`**: Spring Boot 4.2 / Java 21 service. Short links with custom aliases,
-  URL validation (including SSRF and open-redirect protections), expiry and deactivation,
+  URL validation (open-redirect and internal-network protection), expiry and deactivation,
   click analytics, per-client rate limiting, problem+json errors. [API](url-shortener/README.md)
 - **`orchestrator/`**: Java 21 engine. YAML dependency graph with entry and exit gates,
   parallel waves and joins, per-task expansion, human approvals bound to content hashes,
@@ -24,8 +24,8 @@ scripts/run-scenarios.sh            # tests, build, run all scenarios, verify au
 or step by step:
 
 ```bash
-(cd url-shortener && mvn test && mvn spring-boot:run)          # the service on :8080
-(cd orchestrator && mvn package)                               # engine + 39 tests
+(cd url-shortener && mvn test && mvn spring-boot:run -Dspring-boot.run.profiles=local)   # the service on :8080
+(cd orchestrator && mvn package)                               # engine + 60 tests
 java -jar orchestrator/target/orchestrator.jar run --scenario scenarios/B-brownfield
 java -jar orchestrator/target/orchestrator.jar run --scenario scenarios/C-ambiguous --decisions manual
 ```
@@ -45,7 +45,7 @@ Needs JDK 21, Maven 3.9 and git. No database, Docker or API key. Details: [SETUP
     -> ROUTE_BACK [code_generation:T2] (test.failure)
   ↶ rolled back code_generation:T2 (route_back)
   ✓ code_generation:T2: Evict the redirect cache entry after the update is committed
-  ✓ build_and_test: 56 tests, 0 failures, 0 errors, 0 compile errors
+  ✓ build_and_test: 58 tests, 0 failures, 0 errors, 0 compile errors
   ✓ release_readiness: GO (8 checks)
 ```
 
@@ -57,7 +57,9 @@ No API key was available, so the agents' answers in `scenarios/` were written of
 labelled `provenance: authored-offline` in every recording and every audit event. Everything
 else is real: gates, policies, approvals, git checkpoints and rollbacks, re-planning, and every
 compile and test run (real Maven builds of the service). `--mode live` and `--mode record` call
-the Anthropic API instead; they are wired but were not exercised here.
+the Anthropic API instead; they are wired but had not been exercised when this was written.
+`scripts/record-live.ps1` (Windows) or `scripts/record-live.sh` records A, B and C live in one
+command, reading the key only from the environment (see [Setup](docs/SETUP.md#live-and-record-modes)).
 
 ## Documentation
 

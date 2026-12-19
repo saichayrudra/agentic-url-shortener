@@ -43,7 +43,40 @@ public class Scenario {
         return Files.exists(f) ? Json.readYaml(f, Decisions.class) : new Decisions();
     }
 
+    /** Shown at the start of a run, e.g. to say which recorded answers are injected faults. */
+    public String notice;
+    /** Fault overlay name to a one-line description of what it injects. */
+    public Map<String, String> faults = new java.util.LinkedHashMap<>();
+
+    public String faultDescription(String fault) {
+        return faults.getOrDefault(fault, "(no description)");
+    }
+
+    /** Where record mode writes and {@code --recording live} replays from: live/cassettes. */
+    public Path liveCassetteDir() {
+        return dir.resolve("live").resolve("cassettes");
+    }
+
+    public void clearLiveRecordings() {
+        Path live = liveCassetteDir();
+        if (!Files.exists(live)) {
+            return;
+        }
+        try (java.util.stream.Stream<Path> walk = Files.walk(live)) {
+            for (Path p : walk.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                Files.delete(p);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     public List<Path> cassetteDirs(String fault) {
+        return cassetteDirs(fault, "authored");
+    }
+
+    /** @param recording "authored" (cassettes/, written offline) or "live" (live/cassettes/, recorded from the API) */
+    public List<Path> cassetteDirs(String fault, String recording) {
         List<Path> dirs = new ArrayList<>();
         if (fault != null && !fault.isBlank()) {
             Path overlay = dir.resolve("faults").resolve(fault).resolve("cassettes");
@@ -52,7 +85,16 @@ public class Scenario {
             }
             dirs.add(overlay);
         }
-        dirs.add(dir.resolve("cassettes"));
+        switch (recording == null ? "authored" : recording) {
+            case "authored" -> dirs.add(dir.resolve("cassettes"));
+            case "live" -> {
+                if (!Files.isDirectory(liveCassetteDir())) {
+                    throw new IllegalArgumentException("scenario " + id + " has no live recording yet; run it with --mode record");
+                }
+                dirs.add(liveCassetteDir());
+            }
+            default -> throw new IllegalArgumentException("unknown recording '" + recording + "' (authored or live)");
+        }
         return dirs;
     }
 

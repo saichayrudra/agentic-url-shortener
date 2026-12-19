@@ -69,6 +69,13 @@
     "typeKind" : "class",
     "references" : [ "Bean", "Clock", "Configuration" ]
   }, {
+    "path" : "src/main/java/com/agentic/shortener/config/InsecureDefaultsCheck.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.config",
+    "type" : "InsecureDefaultsCheck",
+    "typeKind" : "class",
+    "references" : [ "ArrayList", "Arrays", "Component", "Environment", "IllegalStateException", "List", "Logger", "LoggerFactory", "Set", "ShortenerProperties", "String" ]
+  }, {
     "path" : "src/main/java/com/agentic/shortener/config/ShortenerProperties.java",
     "kind" : "main",
     "package" : "com.agentic.shortener.config",
@@ -239,6 +246,13 @@
     "typeKind" : "class",
     "references" : [ "AppleWebKit", "Assertions", "CPU", "Chrome", "ClickClassifier", "EDGE", "Edg", "Firefox", "Gecko", "Googlebot", "KHTML", "LinkExpanding", "Mac", "Mobile", "Mozilla", "NT", "OS", "Safari", "Slackbot", "String", "Test", "Version", "Win64", "Windows" ]
   }, {
+    "path" : "src/test/java/com/agentic/shortener/config/InsecureDefaultsCheckTest.java",
+    "kind" : "test",
+    "package" : "com.agentic.shortener.config",
+    "type" : "InsecureDefaultsCheckTest",
+    "typeKind" : "class",
+    "references" : [ "Assertions", "Clicks", "Duration", "IllegalStateException", "InsecureDefaultsCheck", "MockEnvironment", "RateLimit", "ShortenerProperties", "String", "Test" ]
+  }, {
     "path" : "src/test/java/com/agentic/shortener/link/AliasPolicyTest.java",
     "kind" : "test",
     "package" : "com.agentic.shortener.link",
@@ -343,6 +357,10 @@
     "file" : "src/test/java/com/agentic/shortener/analytics/ClickClassifierTest.java",
     "testMethods" : 4
   }, {
+    "type" : "InsecureDefaultsCheckTest",
+    "file" : "src/test/java/com/agentic/shortener/config/InsecureDefaultsCheckTest.java",
+    "testMethods" : 2
+  }, {
     "type" : "AliasPolicyTest",
     "file" : "src/test/java/com/agentic/shortener/link/AliasPolicyTest.java",
     "testMethods" : 3
@@ -367,5 +385,5 @@
     "file" : "src/test/java/com/agentic/shortener/web/RateLimiterTest.java",
     "testMethods" : 5
   } ],
-  "testMethodCount" : 31
+  "testMethodCount" : 33
 }

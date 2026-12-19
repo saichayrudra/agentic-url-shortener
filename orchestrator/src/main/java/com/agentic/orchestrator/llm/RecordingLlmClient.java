@@ -36,7 +36,7 @@ public class RecordingLlmClient implements LlmClient {
         c.response = parsed;
         Json.writePretty(cassetteDir.resolve(c.key + ".json"), c);
         return new LlmResponse(response.text(), response.model(), "record", "recorded-live",
-                response.promptSha256(), true, response.inputTokens(), response.outputTokens(),
+                response.promptSha256(), "live", response.inputTokens(), response.outputTokens(),
                 response.latencyMillis());
     }
 

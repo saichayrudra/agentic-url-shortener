@@ -4,8 +4,8 @@
 
 1. **URL shortener service** (`url-shortener/`, Spring Boot 4.2, Java 21): create links with
    generated codes or custom aliases, redirect, details, deactivation, expiry, click analytics
-   and usage statistics. Security and reliability controls: strict URL validation against open
-   redirects and SSRF, alias policy with reserved words, conflict handling backed by a unique
+   and usage statistics. Security and reliability controls: strict URL validation (open-redirect and
+   internal-network protection), alias policy with reserved words, conflict handling backed by a unique
    constraint, constant-time admin key, per-client rate limiting with `Retry-After`, a
    redirect cache with explicit eviction, non-blocking batched click recording with bounded
    memory, salted visitor hashes instead of IPs, Flyway migrations, problem+json errors,
@@ -26,24 +26,25 @@
 
 | Claim | Evidence |
 |---|---|
-| The service meets its contract | 53 tests pass (`mvn test` in `url-shortener/`) |
-| The engine's mechanisms work, including failure paths | 39 unit and engine tests pass (`mvn package` in `orchestrator/`) |
+| The service meets its contract | 55 tests pass (`mvn test` in `url-shortener/`) |
+| The engine's mechanisms work, including failure paths | 60 unit and engine tests pass (`mvn package` in `orchestrator/`) |
 | The whole system works end to end | 5 scenario runs pass as assertions (`mvn test -Pscenarios`) |
-| A: requirement to released feature | [run](runs/A-greenfield/report.md): 2 dependent tasks, 57 tests green, GO |
-| B: brownfield change with governance and recovery | [run](runs/B-brownfield/report.md): design rejected then revised, migration approved, real regression caught, route-back with rollback, 56 tests green, MTTR 11.8 s |
+| A: requirement to released feature | [run](runs/A-greenfield/report.md): 2 dependent tasks, 59 tests green, GO |
+| B: brownfield change with governance and recovery | [run](runs/B-brownfield/report.md): design rejected then revised, migration approved, real regression caught, route-back with rollback, 58 tests green, MTTR 12.5 s |
 | B fault: non-convergence stops safely | [run](runs/B-brownfield-persistent-defect/report.md): safe stop, workspace reset to baseline, nothing released |
-| C: ambiguity handled within approved bounds; selective re-plan | [run](runs/C-ambiguous/report.md): 3 blocking questions answered, amendment re-planned 4 nodes, T1 and T2 kept, T3 added, approval went stale and was re-approved, 59 tests green |
+| C: ambiguity handled within approved bounds; selective re-plan | [run](runs/C-ambiguous/report.md): 3 blocking questions answered, amendment re-planned 4 nodes, T1 and T2 kept, T3 added, approval went stale and was re-approved, 61 tests green |
 | Execution records are tamper-evident | `verify` reports every committed audit chain intact |
 
 ## What is not verified, and what remains
 
 | Item | Status | Suggested next step |
 |---|---|---|
-| Live model runs | Not run: no API key. Recordings are authored offline and labelled so. | Run `--mode record` for each scenario and commit the `recorded-live` cassettes; compare paths taken with the authored runs. |
+| Live model runs | Not run yet: no API key in the build environment. Recordings are authored offline and labelled so. | `scripts/record-live.ps1` (or `.sh`) records A, B and C live, with C approved by hand at the console; commit `scenarios/*/live` and `docs/runs/live`, then compare the paths taken with the authored runs. |
 | LLM client code | Compiles and is wired, no automated test against the API | Smoke test in CI behind a secret. |
 | Flaky-test handling in the router | Missing (one flaky test was found and fixed by hand) | Re-run failures once before routing. |
 | Semantic code review | Review is rule-based | Advisory LLM reviewer feeding a human checkpoint. |
-| Production hardening of the service | H2, per-instance rate limits and click queue | PostgreSQL with Testcontainers, shared rate-limit store, durable click stream, fail startup on the default admin key, per-user auth. |
+| Production hardening of the service | H2, per-instance rate limits and click queue; startup already fails on placeholder secrets outside the `local` profile | PostgreSQL with Testcontainers, shared rate-limit store, durable click stream, per-user auth. |
+| Sandboxed test execution | Generated tests run on the host with a scrubbed environment and policy rules | Run builds in a container with no network and no credentials. |
 | Orchestrator as a service | CLI with file-based state | Database-backed state, API and dashboard over the same engine. |
 
 ## Engineering judgement, briefly
@@ -56,5 +57,8 @@
   scenario C shows unchanged tasks surviving a requirement change on real code.
 - Failure handling distinguishes "try again", "fix upstream", "ask a human" and "stop": every
   path is bounded, and the safe stop always leaves the target untouched.
+- Scenario results stay as `release.patch` files rather than being merged into
+  `url-shortener/`, on purpose: every scenario starts from the same baseline, so the runs stay
+  independent, repeatable and comparable.
 - The demo is honest about what is simulated (the model's answers) and what is not (everything
   else), and the same runs can be repeated with a live model.

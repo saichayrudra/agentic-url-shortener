@@ -15,17 +15,17 @@
   "fallbacks" : 0,
   "incidents" : 1,
   "recoveredIncidents" : 1,
-  "mttrMillis" : 11779,
+  "mttrMillis" : 12501,
   "incidentLog" : [ {
     "nodeId" : "build_and_test",
     "failureClass" : "TEST_FAILURE",
-    "openedAt" : "2026-12-19T01:56:20.890761831Z",
-    "recoveredAt" : "2026-12-19T01:56:32.669002055Z",
-    "millis" : 11779
+    "openedAt" : "2026-12-19T03:09:04.641530061Z",
+    "recoveredAt" : "2026-12-19T03:09:17.142460295Z",
+    "millis" : 12501
   } ],
-  "endToEndLatencyMillis" : 26474,
+  "endToEndLatencyMillis" : 28382,
   "humanWaitMillis" : 12,
-  "activeLatencyMillis" : 26462,
+  "activeLatencyMillis" : 28370,
   "approvalsRequested" : 4,
   "approvalsStale" : 0,
   "clarifications" : 0,

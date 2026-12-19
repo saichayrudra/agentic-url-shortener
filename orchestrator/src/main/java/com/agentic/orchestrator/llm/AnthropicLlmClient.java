@@ -30,7 +30,14 @@ public class AnthropicLlmClient implements LlmClient {
         this.fallbackModel = fallbackModel;
     }
 
+    /** Fails fast, before any node runs, when no credentials are configured. */
     public static AnthropicLlmClient fromEnv() {
+        String key = System.getenv("ANTHROPIC_API_KEY");
+        String token = System.getenv("ANTHROPIC_AUTH_TOKEN");
+        if ((key == null || key.isBlank()) && (token == null || token.isBlank())) {
+            throw new IllegalArgumentException("live and record modes need ANTHROPIC_API_KEY in the environment"
+                    + " (export it in your shell; never put it in a file in this repository)");
+        }
         String model = System.getenv().getOrDefault("ORCH_MODEL", DEFAULT_MODEL);
         String fallback = System.getenv().getOrDefault("ORCH_FALLBACK_MODEL", DEFAULT_FALLBACK_MODEL);
         return new AnthropicLlmClient(model, fallback);
@@ -47,7 +54,7 @@ public class AnthropicLlmClient implements LlmClient {
                 message = send(fallbackModel, request);
             }
             if (message.stopReason().map(r -> r.equals(StopReason.MAX_TOKENS)).orElse(false)) {
-                throw new LlmException("response truncated at max_tokens", true);
+                throw new LlmException("response truncated at max_tokens", LlmException.Kind.TRANSIENT);
             }
             String text = message.content().stream()
                     .flatMap(b -> b.text().stream())
@@ -55,17 +62,20 @@ public class AnthropicLlmClient implements LlmClient {
                     .collect(Collectors.joining("\n"));
             long millis = (System.nanoTime() - start) / 1_000_000;
             return new LlmResponse(text, used, "live", "recorded-live",
-                    Json.sha256(request.system() + "\n\n" + request.prompt()), true,
+                    Json.sha256(request.system() + "\n\n" + request.prompt()), "live",
                     message.usage().inputTokens(), message.usage().outputTokens(), millis);
         } catch (RateLimitException e) {
-            throw new LlmException("rate limited: " + e.getMessage(), true, e);
+            throw new LlmException("rate limited: " + e.getMessage(), LlmException.Kind.TRANSIENT, e);
         } catch (AnthropicServiceException e) {
-            throw new LlmException("API error " + e.statusCode() + ": " + e.getMessage(), e.statusCode() >= 500, e);
+            // 4xx (bad key, no access, unknown model, malformed request) will fail the same way again.
+            throw new LlmException("API error " + e.statusCode() + ": " + e.getMessage(),
+                    e.statusCode() >= 500 || e.statusCode() == 408 || e.statusCode() == 409
+                            ? LlmException.Kind.TRANSIENT : LlmException.Kind.CONFIG, e);
         } catch (RuntimeException e) {
             if (e instanceof LlmException le) {
                 throw le;
             }
-            throw new LlmException("LLM call failed: " + e.getMessage(), true, e);
+            throw new LlmException("LLM call failed: " + e.getMessage(), LlmException.Kind.TRANSIENT, e);
         }
     }
 

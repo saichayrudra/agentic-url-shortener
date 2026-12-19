@@ -6,6 +6,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -18,7 +20,8 @@ import org.w3c.dom.NodeList;
 /** Runs real Maven builds in the workspace and parses compiler output and Surefire reports. */
 public class MavenBuildRunner implements BuildRunner {
 
-    private static final Pattern COMPILE_ERROR = Pattern.compile("^\\[ERROR] (/[^:]+\\.java):\\[(\\d+),\\d+] (.*)$");
+    private static final Pattern COMPILE_ERROR = Pattern.compile(
+            "^\\[ERROR] ((?:[A-Za-z]:)?[\\\\/][^\\[]+?\\.java):\\[(\\d+),\\d+] (.*)$");
 
     private final boolean offline;
     private final long timeoutSeconds;
@@ -45,25 +48,25 @@ public class MavenBuildRunner implements BuildRunner {
         }
         cmd.addAll(goals);
         long start = System.nanoTime();
-        String output;
-        int exit;
-        try {
-            deleteReports(workspace);
-            Process p = new ProcessBuilder(cmd).directory(workspace.toFile()).redirectErrorStream(true).start();
-            byte[] bytes = p.getInputStream().readAllBytes();
-            if (!p.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
-                p.destroyForcibly();
-                throw new IllegalStateException("maven " + phase + " exceeded " + timeoutSeconds + "s");
-            }
-            output = new String(bytes, StandardCharsets.UTF_8);
-            exit = p.exitValue();
-        } catch (IOException e) {
-            throw new IllegalStateException("cannot run maven: " + e.getMessage(), e);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("interrupted", e);
+        ProcessResult r = exec(cmd, workspace, timeoutSeconds, () -> deleteReports(workspace));
+        if (r.timedOut()) {
+            throw new BuildTimeoutException("maven " + phase + " exceeded " + timeoutSeconds + "s and was killed");
         }
+        String output = r.output();
+        int exit = r.exitCode();
         long millis = (System.nanoTime() - start) / 1_000_000;
+        List<String> compileErrors = parseCompileErrors(output, workspace);
+        List<BuildResult.TestCaseResult> tests = "test".equals(phase) ? parseReports(workspace) : List.of();
+        int failures = (int) tests.stream().filter(t -> "failed".equals(t.status())).count();
+        int errors = (int) tests.stream().filter(t -> "error".equals(t.status())).count();
+        int skipped = (int) tests.stream().filter(t -> "skipped".equals(t.status())).count();
+        String tail = tail(output, 40);
+        return new BuildResult(exit == 0, phase, compileErrors, tests.size(), failures, errors, skipped, tests,
+                millis, tail);
+    }
+
+    /** Turns javac errors in Maven output into "relative/path.java:line: message" (Unix or Windows paths). */
+    static List<String> parseCompileErrors(String output, Path workspace) {
         List<String> compileErrors = new ArrayList<>();
         for (String line : output.split("\\R")) {
             Matcher m = COMPILE_ERROR.matcher(line.strip());
@@ -77,13 +80,92 @@ public class MavenBuildRunner implements BuildRunner {
                 }
             }
         }
-        List<BuildResult.TestCaseResult> tests = "test".equals(phase) ? parseReports(workspace) : List.of();
-        int failures = (int) tests.stream().filter(t -> "failed".equals(t.status())).count();
-        int errors = (int) tests.stream().filter(t -> "error".equals(t.status())).count();
-        int skipped = (int) tests.stream().filter(t -> "skipped".equals(t.status())).count();
-        String tail = tail(output, 40);
-        return new BuildResult(exit == 0, phase, compileErrors, tests.size(), failures, errors, skipped, tests,
-                millis, tail);
+        return compileErrors;
+    }
+
+    /**
+     * Environment variables the build may see. Everything else (API keys, cloud credentials, tokens)
+     * is removed, because the build runs tests that agents wrote.
+     */
+    static final Set<String> ENV_ALLOWLIST = Set.of(
+            "PATH", "HOME", "USER", "LANG", "LC_ALL", "TZ", "TMPDIR", "TEMP", "TMP",
+            "JAVA_HOME", "MAVEN_HOME", "M2_HOME", "MAVEN_OPTS", "JAVA_TOOL_OPTIONS",
+            "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY",
+            // Windows needs these to start a JVM and mvn.cmd
+            "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT", "USERPROFILE", "USERNAME", "HOMEDRIVE",
+            "HOMEPATH", "APPDATA", "LOCALAPPDATA", "PROGRAMDATA", "PROGRAMFILES", "PROGRAMFILES(X86)",
+            "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE", "OS", "COMPUTERNAME");
+
+    static boolean allowedEnv(String name) {
+        return ENV_ALLOWLIST.contains(name.toUpperCase(java.util.Locale.ROOT));
+    }
+
+    record ProcessResult(int exitCode, String output, boolean timedOut) {
+    }
+
+    /**
+     * Runs a command with a scrubbed environment. Output goes to a temporary file rather than a pipe,
+     * so waiting cannot block on a full pipe and the timeout always applies; on timeout the whole
+     * process tree is killed.
+     */
+    @FunctionalInterface
+    interface Preparation {
+        void run() throws IOException;
+    }
+
+    static ProcessResult exec(List<String> cmd, Path dir, long timeoutSeconds, Preparation before) {
+        Path log = null;
+        try {
+            log = Files.createTempFile("orchestrator-build-", ".log");
+            if (before != null) {
+                before.run();
+            }
+            ProcessBuilder pb = new ProcessBuilder(cmd).directory(dir.toFile()).redirectErrorStream(true)
+                    .redirectOutput(log.toFile());
+            Map<String, String> env = pb.environment();
+            env.keySet().removeIf(k -> !allowedEnv(k));
+            Process p = pb.start();
+            boolean finished;
+            try {
+                finished = p.waitFor(timeoutSeconds, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                killTree(p);
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("interrupted while waiting for the build", e);
+            }
+            if (!finished) {
+                killTree(p);
+                return new ProcessResult(-1, Files.readString(log, StandardCharsets.UTF_8), true);
+            }
+            return new ProcessResult(p.exitValue(), Files.readString(log, StandardCharsets.UTF_8), false);
+        } catch (IOException e) {
+            throw new IllegalStateException("cannot run " + cmd.getFirst() + ": " + e.getMessage(), e);
+        } finally {
+            if (log != null) {
+                try {
+                    Files.deleteIfExists(log);
+                } catch (IOException ignored) {
+                    // temp file; the OS cleans it up
+                }
+            }
+        }
+    }
+
+    private static void killTree(Process p) {
+        p.descendants().forEach(ProcessHandle::destroyForcibly);
+        p.destroyForcibly();
+        try {
+            p.waitFor(10, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** The build did not finish within its timeout and was killed. */
+    public static class BuildTimeoutException extends RuntimeException {
+        public BuildTimeoutException(String message) {
+            super(message);
+        }
     }
 
     static List<BuildResult.TestCaseResult> parseReports(Path workspace) {

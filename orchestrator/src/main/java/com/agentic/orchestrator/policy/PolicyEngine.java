@@ -35,6 +35,19 @@ public class PolicyEngine {
             new SecretRule("system-exit", Pattern.compile("System\\.exit\\(")),
             new SecretRule("tls-verification-disabled", Pattern.compile("(?i)TrustAllCerts|ALLOW_ALL_HOSTNAME_VERIFIER|setHostnameVerifier\\(\\(")));
 
+    /**
+     * Generated tests are executed by the build, so they must not reach the environment, the network
+     * or other processes: that would let a prompt-injected test read and send credentials. (The build
+     * also runs with a scrubbed environment; these rules are the second layer.)
+     */
+    private static final List<SecretRule> BANNED_TEST = List.of(
+            new SecretRule("process-execution", Pattern.compile("Runtime\\.getRuntime\\(\\)\\.exec|new ProcessBuilder\\(|ProcessHandle\\.")),
+            new SecretRule("system-exit", Pattern.compile("System\\.exit\\(")),
+            new SecretRule("environment-access", Pattern.compile("System\\.getenv\\b|ProcessEnvironment")),
+            new SecretRule("outbound-network", Pattern.compile(
+                    "\\.openConnection\\(|new\\s+Socket\\(|SocketChannel\\.open|HttpClient\\.new(HttpClient|Builder)\\(|new\\s+URL\\(")),
+            new SecretRule("home-directory-access", Pattern.compile("System\\.getProperty\\(\\s*\"user\\.home\"|\\.ssh/|\\.aws/|\\.m2/settings")));
+
     private static final Pattern DISABLED_TEST = Pattern.compile("@Disabled|@Ignore\\b");
     private static final Pattern TEST_ANNOTATION = Pattern.compile("@(Test|ParameterizedTest)\\b");
     private static final int LARGE_CHANGE_LINES = 400;
@@ -70,6 +83,14 @@ public class PolicyEngine {
                     if (rule.pattern().matcher(text).find()) {
                         findings.add(new PolicyFinding("banned-api:" + rule.name(), Severity.BLOCK, path,
                                 "banned API in production code"));
+                    }
+                }
+            }
+            if (path.contains("src/test/")) {
+                for (SecretRule rule : BANNED_TEST) {
+                    if (rule.pattern().matcher(text).find()) {
+                        findings.add(new PolicyFinding("banned-api:" + rule.name(), Severity.BLOCK, path,
+                                "banned API in test code (tests run during the build)"));
                     }
                 }
             }

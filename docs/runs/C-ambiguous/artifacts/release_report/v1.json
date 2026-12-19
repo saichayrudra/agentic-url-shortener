@@ -1,6 +1,6 @@
 {
   "recommendation" : "GO",
-  "workspaceHead" : "3b53659ebe021fff2aa30dc8e71a97c37e77e49a",
+  "workspaceHead" : "0f13c3a8affc681948d4224d8070d0b01a21a013",
   "diffStat" : "README.md                                          |  5 +-\n .../shortener/config/DenylistProperties.java       | 16 +++++\n .../shortener/link/BlockedDomainException.java     |  9 +++\n .../com/agentic/shortener/link/DomainDenylist.java | 63 ++++++++++++++++++++\n .../com/agentic/shortener/link/LinkService.java    | 11 +++-\n .../shortener/web/GlobalExceptionHandler.java      |  6 ++\n .../link/DomainDenylistApiIntegrationTest.java     | 68 ++++++++++++++++++++++\n .../agentic/shortener/link/DomainDenylistTest.java | 35 +++++++++++\n 8 files changed, 210 insertions(+), 3 deletions(-)",
   "checks" : [ {
     "id" : "all-stages-succeeded",
@@ -9,7 +9,7 @@
   }, {
     "id" : "tests-green",
     "passed" : true,
-    "detail" : "59 tests run, 0 failures"
+    "detail" : "61 tests run, 0 failures"
   }, {
     "id" : "tested-code-is-released-code",
     "passed" : true,

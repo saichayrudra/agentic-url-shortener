@@ -88,6 +88,12 @@ public class Workspace {
                             throw new PatchConflictException(edit.path() + ": edit but the file does not exist");
                         }
                         String text = Files.readString(file, StandardCharsets.UTF_8);
+                        if (text.contains("\r\n") && edit.find() != null && !edit.find().contains("\r\n")) {
+                            // a file with Windows line endings: match and write in its own style
+                            edit = new FileEdit(edit.path(), edit.op(), edit.content(),
+                                    edit.find().replace("\n", "\r\n"),
+                                    edit.replace() == null ? null : edit.replace().replace("\n", "\r\n"));
+                        }
                         int first = edit.find() == null || edit.find().isEmpty() ? -1 : text.indexOf(edit.find());
                         if (first < 0) {
                             throw new PatchConflictException(edit.path() + ": text to replace was not found");

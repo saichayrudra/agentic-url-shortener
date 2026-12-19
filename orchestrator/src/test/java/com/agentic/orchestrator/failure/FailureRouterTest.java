@@ -72,6 +72,10 @@ class FailureRouterTest {
                 .isEqualTo(Action.ESCALATE_HUMAN);
         assertThat(route(Failure.of(FailureClass.RECORDING_MISSING, "none"), "planning", 1).action())
                 .isEqualTo(Action.SAFE_STOP);
+        assertThat(route(Failure.of(FailureClass.RECORDING_STALE, "prompt changed"), "planning", 1).action())
+                .isEqualTo(Action.SAFE_STOP);
+        assertThat(route(Failure.of(FailureClass.LLM_CONFIG, "API error 401"), "planning", 1).action())
+                .isEqualTo(Action.SAFE_STOP); // a bad key is not retried
         run.routeBacks = graph.budgets.maxRouteBacks;
         assertThat(route(Failure.of(FailureClass.TEST_FAILURE, "x", "new", List.of("ac:AC2")), "build_and_test", 1)
                 .rule()).isEqualTo("budget.routebacks");

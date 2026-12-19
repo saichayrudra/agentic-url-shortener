@@ -13,6 +13,8 @@ public class FakeBuildRunner implements BuildRunner {
     public final Deque<BuildResult> scripted = new ArrayDeque<>();
     public BuildResult always;
     public int testRuns;
+    /** Simulates a hung build that ignores interrupts. */
+    public long hangMillis;
 
     public static BuildResult green() {
         return new BuildResult(true, "test", List.of(), 3, 0, 0, 0, List.of(
@@ -38,6 +40,12 @@ public class FakeBuildRunner implements BuildRunner {
     @Override
     public BuildResult test(Path workspace) {
         testRuns++;
+        if (hangMillis > 0) {
+            long until = System.currentTimeMillis() + hangMillis;
+            while (System.currentTimeMillis() < until) {
+                Thread.onSpinWait(); // deliberately ignores interrupts
+            }
+        }
         if (always != null) {
             return always;
         }

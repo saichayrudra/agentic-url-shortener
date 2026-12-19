@@ -2,7 +2,7 @@
   "success" : true,
   "phase" : "test",
   "compileErrors" : [ ],
-  "testsRun" : 56,
+  "testsRun" : 58,
   "failures" : 0,
   "errors" : 0,
   "skipped" : 0,
@@ -26,6 +26,12 @@
     "status" : "passed"
   }, {
     "id" : "com.agentic.shortener.analytics.ClickClassifierTest#extractsReferrerHost",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.config.InsecureDefaultsCheckTest#placeholderSecretsStopStartupOutsideDevelopmentProfiles",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.config.InsecureDefaultsCheckTest#developmentProfilesAndRealSecretsStart",
     "status" : "passed"
   }, {
     "id" : "com.agentic.shortener.link.AliasPolicyTest#rejectsBadShapes",
@@ -175,6 +181,6 @@
     "id" : "com.agentic.shortener.web.RateLimiterTest#neverExceedsCapacityAfterLongIdle",
     "status" : "passed"
   } ],
-  "durationMillis" : 9392,
-  "workspaceHead" : "876338792197c12936e0f16db7f81e1bde9219f6"
+  "durationMillis" : 10123,
+  "workspaceHead" : "9f9e1e1475877c3c5a6af25de17fdcc6f8649eae"
 }
