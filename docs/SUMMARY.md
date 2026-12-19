@@ -1,0 +1,60 @@
+# Final engineering summary
+
+## What was built
+
+1. **URL shortener service** (`url-shortener/`, Spring Boot 4.2, Java 21): create links with
+   generated codes or custom aliases, redirect, details, deactivation, expiry, click analytics
+   and usage statistics. Security and reliability controls: strict URL validation against open
+   redirects and SSRF, alias policy with reserved words, conflict handling backed by a unique
+   constraint, constant-time admin key, per-client rate limiting with `Retry-After`, a
+   redirect cache with explicit eviction, non-blocking batched click recording with bounded
+   memory, salted visitor hashes instead of IPs, Flyway migrations, problem+json errors,
+   actuator health and metrics.
+2. **Agentic SDLC orchestrator** (`orchestrator/`, Java 21): a stateful engine that executes a
+   validated YAML dependency graph of eight agents with parallel waves and joins, entry and
+   exit gates, runtime expansion of the plan into per-task nodes, policy guardrails and write
+   permissions, human approvals bound to content hashes (stale on change), bounded retries,
+   route-back to the owning task, fallback, per-node git checkpoints with precise rollback,
+   safe stop to the baseline, selective re-planning by input hashes, a hash-chained audit log,
+   metrics computed from that log, and a CLI for running, pausing, deciding and resuming.
+3. **Three scenarios** plus a fault overlay, run end to end with real Maven builds, with the
+   evidence committed under `docs/runs/`.
+4. **Documentation**: architecture, workflow and graph, scenarios, setup, testing strategy,
+   risks and trade-offs, assumptions and limitations, and this summary. CI runs everything.
+
+## What is verified
+
+| Claim | Evidence |
+|---|---|
+| The service meets its contract | 53 tests pass (`mvn test` in `url-shortener/`) |
+| The engine's mechanisms work, including failure paths | 39 unit and engine tests pass (`mvn package` in `orchestrator/`) |
+| The whole system works end to end | 5 scenario runs pass as assertions (`mvn test -Pscenarios`) |
+| A: requirement to released feature | [run](runs/A-greenfield/report.md): 2 dependent tasks, 57 tests green, GO |
+| B: brownfield change with governance and recovery | [run](runs/B-brownfield/report.md): design rejected then revised, migration approved, real regression caught, route-back with rollback, 56 tests green, MTTR 11.8 s |
+| B fault: non-convergence stops safely | [run](runs/B-brownfield-persistent-defect/report.md): safe stop, workspace reset to baseline, nothing released |
+| C: ambiguity handled within approved bounds; selective re-plan | [run](runs/C-ambiguous/report.md): 3 blocking questions answered, amendment re-planned 4 nodes, T1 and T2 kept, T3 added, approval went stale and was re-approved, 59 tests green |
+| Execution records are tamper-evident | `verify` reports every committed audit chain intact |
+
+## What is not verified, and what remains
+
+| Item | Status | Suggested next step |
+|---|---|---|
+| Live model runs | Not run: no API key. Recordings are authored offline and labelled so. | Run `--mode record` for each scenario and commit the `recorded-live` cassettes; compare paths taken with the authored runs. |
+| LLM client code | Compiles and is wired, no automated test against the API | Smoke test in CI behind a secret. |
+| Flaky-test handling in the router | Missing (one flaky test was found and fixed by hand) | Re-run failures once before routing. |
+| Semantic code review | Review is rule-based | Advisory LLM reviewer feeding a human checkpoint. |
+| Production hardening of the service | H2, per-instance rate limits and click queue | PostgreSQL with Testcontainers, shared rate-limit store, durable click stream, fail startup on the default admin key, per-user auth. |
+| Orchestrator as a service | CLI with file-based state | Database-backed state, API and dashboard over the same engine. |
+
+## Engineering judgement, briefly
+
+- The release decision is made from facts the system recorded (surefire results, the final
+  diff, the audit chain, approval status), never from an agent's say-so.
+- Governance is data: the graph, gates, write permissions and approval policies are reviewable
+  YAML, validated before every run, so changing controls is a reviewed change, not a code edit.
+- Re-planning is precise because each code task depends only on its own slice of the plan;
+  scenario C shows unchanged tasks surviving a requirement change on real code.
+- Failure handling distinguishes "try again", "fix upstream", "ask a human" and "stop": every
+  path is bounded, and the safe stop always leaves the target untouched.
+- The demo is honest about what is simulated (the model's answers) and what is not (everything
+  else), and the same runs can be repeated with a live model.

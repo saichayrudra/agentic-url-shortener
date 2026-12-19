@@ -1,0 +1,30 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: URL shortener tests
+        run: mvn -B -f url-shortener/pom.xml test
+      - name: Orchestrator unit and engine tests
+        run: mvn -B -f orchestrator/pom.xml package
+      - name: End-to-end scenarios (real Maven builds inside each run)
+        run: mvn -B -f orchestrator/pom.xml test -Pscenarios
+      - name: Validate graph and committed evidence
+        run: |
+          java -jar orchestrator/target/orchestrator.jar validate-graph
+          for run in docs/runs/*/; do java -jar orchestrator/target/orchestrator.jar verify "$run"; done
