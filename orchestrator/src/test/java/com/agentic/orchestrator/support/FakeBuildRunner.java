@@ -15,6 +15,10 @@ public class FakeBuildRunner implements BuildRunner {
     public int testRuns;
     /** Simulates a hung build that ignores interrupts. */
     public long hangMillis;
+    /** True while a simulated hung build is running. */
+    public volatile boolean hanging;
+    /** Lets a test end a simulated hang so it does not keep a CPU busy after the test. */
+    public volatile boolean releaseHang;
 
     public static BuildResult green() {
         return new BuildResult(true, "test", List.of(), 3, 0, 0, 0, List.of(
@@ -41,10 +45,12 @@ public class FakeBuildRunner implements BuildRunner {
     public BuildResult test(Path workspace) {
         testRuns++;
         if (hangMillis > 0) {
+            hanging = true;
             long until = System.currentTimeMillis() + hangMillis;
-            while (System.currentTimeMillis() < until) {
+            while (System.currentTimeMillis() < until && !releaseHang) {
                 Thread.onSpinWait(); // deliberately ignores interrupts
             }
+            hanging = false;
         }
         if (always != null) {
             return always;

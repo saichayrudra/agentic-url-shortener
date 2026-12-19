@@ -1,7 +1,6 @@
 package com.agentic.orchestrator.build;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -20,12 +19,16 @@ class MavenBuildRunnerTest {
 
     @Test
     void childProcessesSeeOnlyAllowlistedEnvironmentVariables() {
-        assumeTrue(unix());
-        MavenBuildRunner.ProcessResult r = MavenBuildRunner.exec(List.of("env"), ws, 10, null);
+        // `env` on Unix, `set` on Windows: both print the child's whole environment as NAME=value
+        List<String> printEnv = unix() ? List.of("env") : List.of("cmd.exe", "/c", "set");
+        MavenBuildRunner.ProcessResult r = MavenBuildRunner.exec(printEnv, ws, 10, null);
         assertThat(r.timedOut()).isFalse();
         for (String line : r.output().split("\\R")) {
             if (line.contains("=")) {
                 String name = line.substring(0, line.indexOf('='));
+                if (name.isEmpty() || name.equalsIgnoreCase("PROMPT")) {
+                    continue; // cmd.exe defines these itself; they do not come from the parent
+                }
                 assertThat(MavenBuildRunner.allowedEnv(name)).as(name).isTrue();
             }
         }
@@ -34,13 +37,15 @@ class MavenBuildRunnerTest {
 
     @Test
     void aHangingBuildIsKilledAtTheTimeout() {
-        assumeTrue(unix());
         long start = System.nanoTime();
-        // a child that keeps producing output and never exits; the old pipe-draining code waited forever
-        MavenBuildRunner.ProcessResult r = MavenBuildRunner.exec(
-                List.of("sh", "-c", "while true; do echo tick; sleep 0.1; done"), ws, 1, null);
+        // A shell whose child keeps producing output and never exits, like mvn.cmd starting java on
+        // Windows. The old pipe-draining code waited forever; the runner must kill the whole tree.
+        List<String> hang = unix()
+                ? List.of("sh", "-c", "while true; do echo tick; sleep 0.1; done")
+                : List.of("cmd.exe", "/c", "ping -n 120 127.0.0.1");
+        MavenBuildRunner.ProcessResult r = MavenBuildRunner.exec(hang, ws, 1, null);
         assertThat(r.timedOut()).isTrue();
-        assertThat(r.output()).contains("tick");
+        assertThat(r.output()).contains(unix() ? "tick" : "127.0.0.1");
         assertThat((System.nanoTime() - start) / 1_000_000).isLessThan(8_000);
     }
 

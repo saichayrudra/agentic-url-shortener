@@ -257,13 +257,16 @@ class OrchestratorTest {
         Orchestrator.lockWaitSeconds = 1;
         try {
             h.graph.node("build_and_test").orElseThrow().timeoutSeconds = 1;
-            h.build.hangMillis = 6000;
-            long start = System.nanoTime();
+            // Far longer than the timeout plus the lock wait, so the only way run() can return while
+            // the build is still hanging is that the coordinator gave up on it. No wall-clock bound
+            // on the whole run: the earlier nodes' git work takes very different times per OS.
+            h.build.hangMillis = 60_000;
             Orchestrator o = h.create("hung", "scripted");
             assertThat(o.run()).isEqualTo(RunStatus.SAFE_STOPPED);
+            assertThat(h.build.hanging).as("run() returned while the build was still hung").isTrue();
             assertThat(o.state().stopReason).contains("did not release the workspace");
-            assertThat((System.nanoTime() - start) / 1_000_000).isLessThan(5_500); // stopped before the build ended
         } finally {
+            h.build.releaseHang = true;
             Orchestrator.lockWaitSeconds = saved;
         }
     }
