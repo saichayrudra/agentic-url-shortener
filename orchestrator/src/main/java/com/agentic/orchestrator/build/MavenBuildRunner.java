@@ -87,9 +87,15 @@ public class MavenBuildRunner implements BuildRunner {
      * Windows reports {@code C:\\ws\\src\\...}, on Unix {@code /ws/src/...}. Drive letters compare
      * case-insensitively. Paths outside the workspace are returned whole, with '/' separators.
      */
+    /** Recent javac on Windows prints "/C:/Users/..." (URI style); drop the slash before the drive. */
+    private static String stripUriSlash(String p) {
+        return p.length() > 2 && p.charAt(0) == '/' && p.charAt(2) == ':' && Character.isLetter(p.charAt(1))
+                ? p.substring(1) : p;
+    }
+
     static String relativeTo(String path, String workspaceRoot) {
-        String p = path.replace('\\', '/');
-        String root = workspaceRoot.replace('\\', '/');
+        String p = stripUriSlash(path.replace('\\', '/'));
+        String root = stripUriSlash(workspaceRoot.replace('\\', '/'));
         if (!root.endsWith("/")) {
             root = root + "/";
         }

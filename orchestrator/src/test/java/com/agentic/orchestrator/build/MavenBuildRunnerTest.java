@@ -70,6 +70,8 @@ class MavenBuildRunnerTest {
                 .isEqualTo("src/a/C.java"); // drive letter case differs
         assertThat(MavenBuildRunner.relativeTo("/work/wsx/src/B.java", "/work/ws"))
                 .isEqualTo("/work/wsx/src/B.java"); // a sibling directory is not inside
+        assertThat(MavenBuildRunner.relativeTo("/C:/work/ws/src/main/java/a/D.java", "C:\\work\\ws"))
+                .isEqualTo("src/main/java/a/D.java"); // URI-style path, as javac printed it in a live run
         assertThat(MavenBuildRunner.relativeTo("D:\\other\\C.java", "C:\\work\\ws"))
                 .isEqualTo("D:/other/C.java");
     }
@@ -78,6 +80,8 @@ class MavenBuildRunnerTest {
     void windowsStyleCompilerLinesAreRecognised() {
         String out = "[ERROR] C:\\work\\ws\\src\\main\\java\\a\\C.java:[3,1] ';' expected";
         assertThat(MavenBuildRunner.parseCompileErrors(out, ws)).hasSize(1);
+        assertThat(MavenBuildRunner.parseCompileErrors("[ERROR] /C:/work/ws/src/main/java/a/D.java:[3,1] x", ws))
+                .containsExactly("C:/work/ws/src/main/java/a/D.java:3: x");
         assertThat(MavenBuildRunner.parseCompileErrors(out, ws).get(0)).endsWith("src/main/java/a/C.java:3: ';' expected");
     }
 
