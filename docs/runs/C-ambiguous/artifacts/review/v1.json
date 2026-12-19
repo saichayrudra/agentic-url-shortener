@@ -1,0 +1,7 @@
+{
+  "verdict" : "APPROVE",
+  "reviewedHead" : "da1bb3462f3a843d0873e200590aa76dac65af52",
+  "filesChanged" : 7,
+  "findings" : [ ],
+  "changedFiles" : [ "src/main/java/com/agentic/shortener/config/DenylistProperties.java", "src/main/java/com/agentic/shortener/link/BlockedDomainException.java", "src/main/java/com/agentic/shortener/link/DomainDenylist.java", "src/main/java/com/agentic/shortener/link/LinkService.java", "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java", "src/test/java/com/agentic/shortener/link/DomainDenylistApiIntegrationTest.java", "src/test/java/com/agentic/shortener/link/DomainDenylistTest.java" ]
+}

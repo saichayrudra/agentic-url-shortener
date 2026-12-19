@@ -1,0 +1,75 @@
+{
+  "key": "requirement_analysis/1",
+  "agent": "requirement-analysis",
+  "provenance": "authored-offline",
+  "model": "none (authored offline, not produced by a model)",
+  "promptSha256": null,
+  "note": "Scenario C, first analysis: three blocking questions. The no_blocking_questions gate stops the graph and asks a human.",
+  "response": {
+    "title": "Make short links safer (scope unclear)",
+    "summary": "The request names a goal (fewer scams through our links) but not a mechanism. Plausible readings lead to very different designs, costs and risks, so the analysis stops for clarification instead of guessing.",
+    "changeType": "brownfield-enhancement",
+    "functional": [],
+    "nonFunctional": [],
+    "acceptanceCriteria": [
+      {
+        "id": "AC1",
+        "text": "Placeholder until clarified: some class of unsafe destination is refused or flagged through the API."
+      }
+    ],
+    "assumptions": [
+      "The existing protections stay: http/https only, no credentials in URLs, no private or internal hosts, per-client rate limit on creation.",
+      "'Scams' means links that send visitors to phishing or malware destinations, not abuse of the API itself."
+    ],
+    "outOfScope": [],
+    "risks": [
+      "Calling an external reputation service adds a runtime dependency, latency on create and a data-sharing question.",
+      "Blocking at redirect time changes the behaviour of links that already exist and were printed.",
+      "An interstitial warning page changes the redirect contract (302 becomes 200 HTML) for every visitor."
+    ],
+    "openQuestions": [
+      {
+        "id": "Q1",
+        "question": "What should 'safer' do: block known-bad destination domains, show a warning page before redirecting, or check destinations with an external reputation service?",
+        "blocking": true,
+        "options": [
+          "block known-bad domains",
+          "interstitial warning page",
+          "external reputation lookup (e.g. Safe Browsing)"
+        ]
+      },
+      {
+        "id": "Q2",
+        "question": "If we block domains, where does the list come from and who maintains it?",
+        "blocking": true,
+        "options": [
+          "static list in application config",
+          "database table with an admin API",
+          "external feed"
+        ]
+      },
+      {
+        "id": "Q3",
+        "question": "Should the rule apply only to new links, or also stop existing links from redirecting?",
+        "blocking": true,
+        "options": [
+          "new links only",
+          "new and existing links"
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "decision": "Do not pick a mechanism",
+        "rationale": "Each option has different security, privacy and compatibility consequences; choosing one is a product and security decision, not an engineering default.",
+        "alternatives": [
+          "assume a domain denylist",
+          "assume an interstitial page"
+        ]
+      }
+    ]
+  },
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "latencyMillis": 0
+}

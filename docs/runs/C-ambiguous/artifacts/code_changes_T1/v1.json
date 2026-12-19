@@ -1,0 +1,12 @@
+{
+  "task" : "T1",
+  "summary" : "DenylistProperties and DomainDenylist matcher",
+  "files" : [ {
+    "path" : "src/main/java/com/agentic/shortener/config/DenylistProperties.java",
+    "op" : "create"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/DomainDenylist.java",
+    "op" : "create"
+  } ],
+  "editsHash" : "d0813088a7606106a9067854cd6e0d8e76dcf5f7d386b4f507316b9c019096fb"
+}

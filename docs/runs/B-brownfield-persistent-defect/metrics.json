@@ -1,0 +1,41 @@
+{
+  "runId" : "B-brownfield-persistent-defect",
+  "outcome" : "SAFE_STOPPED",
+  "auditChainValid" : true,
+  "nodeExecutions" : 11,
+  "nodeSuccesses" : 8,
+  "nodeFailures" : 3,
+  "successRate" : 0.727,
+  "retries" : 1,
+  "routeBacks" : 1,
+  "retryRate" : 0.182,
+  "rollbacks" : 2,
+  "rollbackRate" : 0.182,
+  "replans" : 0,
+  "fallbacks" : 0,
+  "incidents" : 1,
+  "recoveredIncidents" : 0,
+  "incidentLog" : [ {
+    "nodeId" : "build_and_test",
+    "failureClass" : "TEST_FAILURE",
+    "openedAt" : "2026-12-19T01:56:48.647313133Z"
+  } ],
+  "endToEndLatencyMillis" : 27265,
+  "humanWaitMillis" : 9,
+  "activeLatencyMillis" : 27256,
+  "approvalsRequested" : 3,
+  "approvalsStale" : 0,
+  "clarifications" : 0,
+  "llmCalls" : 8,
+  "inputTokens" : 0,
+  "outputTokens" : 0,
+  "executionsByAgent" : {
+    "architecture" : 2,
+    "build-test" : 2,
+    "code-generation" : 3,
+    "codebase-scan" : 1,
+    "planning" : 1,
+    "requirement-analysis" : 1,
+    "testing" : 1
+  }
+}

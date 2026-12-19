@@ -1,0 +1,55 @@
+{
+  "key": "planning/1",
+  "agent": "planning",
+  "provenance": "authored-offline",
+  "model": "none (authored offline, not produced by a model)",
+  "promptSha256": null,
+  "note": "Scenario B planning.",
+  "response": {
+    "tasks": [
+      {
+        "id": "T1",
+        "title": "Schema and model: updated_at column, Link.changeTarget, updatedAt in responses",
+        "dependsOn": [],
+        "acceptanceCriteria": [
+          "AC1"
+        ],
+        "files": [
+          "src/main/resources/db/migration/V3__add_link_updated_at.sql",
+          "src/main/java/com/agentic/shortener/link/Link.java",
+          "src/main/java/com/agentic/shortener/link/LinkResponse.java"
+        ]
+      },
+      {
+        "id": "T2",
+        "title": "Update operation: service method, PATCH endpoint, cache eviction",
+        "dependsOn": [
+          "T1"
+        ],
+        "acceptanceCriteria": [
+          "AC1",
+          "AC2",
+          "AC3"
+        ],
+        "files": [
+          "src/main/java/com/agentic/shortener/link/UpdateLinkRequest.java",
+          "src/main/java/com/agentic/shortener/link/LinkService.java",
+          "src/main/java/com/agentic/shortener/link/LinkController.java"
+        ]
+      }
+    ],
+    "sequencingRationale": "T2 calls Link.changeTarget and returns updatedAt, both added by T1. The migration lands with the entity change so ddl validation passes at every commit.",
+    "decisions": [
+      {
+        "decision": "Put the migration and the entity change in one task",
+        "rationale": "Hibernate validates the schema on startup (ddl-auto=validate); splitting them would leave an intermediate commit that cannot boot.",
+        "alternatives": [
+          "separate migration task"
+        ]
+      }
+    ]
+  },
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "latencyMillis": 0
+}

@@ -1,0 +1,65 @@
+{
+  "key": "planning/2",
+  "agent": "planning",
+  "provenance": "authored-offline",
+  "model": "none (authored offline, not produced by a model)",
+  "promptSha256": null,
+  "note": "Scenario C planning for requirements v3: T1 and T2 byte-identical, T3 added.",
+  "response": {
+    "tasks": [
+      {
+        "id": "T1",
+        "title": "Denylist configuration and domain matcher",
+        "dependsOn": [],
+        "acceptanceCriteria": [
+          "AC2"
+        ],
+        "files": [
+          "src/main/java/com/agentic/shortener/config/DenylistProperties.java",
+          "src/main/java/com/agentic/shortener/link/DomainDenylist.java"
+        ]
+      },
+      {
+        "id": "T2",
+        "title": "Refuse denylisted destinations on create",
+        "dependsOn": [
+          "T1"
+        ],
+        "acceptanceCriteria": [
+          "AC1"
+        ],
+        "files": [
+          "src/main/java/com/agentic/shortener/link/BlockedDomainException.java",
+          "src/main/java/com/agentic/shortener/link/LinkService.java",
+          "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java"
+        ]
+      },
+      {
+        "id": "T3",
+        "title": "Refuse denylisted destinations on redirect",
+        "dependsOn": [
+          "T2"
+        ],
+        "acceptanceCriteria": [
+          "AC3"
+        ],
+        "files": [
+          "src/main/java/com/agentic/shortener/link/LinkService.java"
+        ]
+      }
+    ],
+    "sequencingRationale": "T1 and T2 are unchanged. T3 is new and depends on T2 because it uses the denylist field T2 adds to LinkService.",
+    "decisions": [
+      {
+        "decision": "Add a task instead of reopening T2",
+        "rationale": "Keeps already-verified work intact; the amendment adds behaviour on a different code path (redirect).",
+        "alternatives": [
+          "extend T2"
+        ]
+      }
+    ]
+  },
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "latencyMillis": 0
+}

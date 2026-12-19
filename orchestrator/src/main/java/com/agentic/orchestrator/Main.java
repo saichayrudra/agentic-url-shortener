@@ -52,6 +52,9 @@ public final class Main {
     }
 
     public static void main(String[] args) {
+        // Progress lines use symbols; do not depend on the platform's default console charset.
+        System.setOut(new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), true,
+                java.nio.charset.StandardCharsets.UTF_8));
         try {
             System.exit(run(args));
         } catch (IllegalArgumentException | IllegalStateException e) {

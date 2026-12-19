@@ -1,0 +1,73 @@
+{
+  "result" : {
+    "artifacts" : {
+      "design" : {
+        "summary" : "Configuration-driven domain denylist checked when links are created.",
+        "riskLevel" : "HIGH",
+        "apiChanges" : [ "POST /api/v1/links may answer 400 blocked_domain" ],
+        "dataChanges" : [ ],
+        "impact" : {
+          "modules" : [ "config", "link", "web" ],
+          "apis" : [ "POST /api/v1/links" ],
+          "dataFlows" : [ "create path only; redirect path unchanged" ],
+          "compatibility" : "Empty list by default, so behaviour is unchanged until security configures it.",
+          "computedCallers" : [ {
+            "file" : "src/main/java/com/agentic/shortener/link/LinkController.java",
+            "kind" : "main",
+            "uses" : [ "LinkService" ]
+          }, {
+            "file" : "src/main/java/com/agentic/shortener/redirect/RedirectController.java",
+            "kind" : "main",
+            "uses" : [ "LinkService" ]
+          } ]
+        },
+        "tasks" : [ {
+          "id" : "T1",
+          "approach" : "@ConfigurationProperties(prefix=shortener.denylist) record DenylistProperties(List<String> domains), defaulting to empty. DomainDenylist @Component normalizes entries (lower case, strip '*.' and trailing dots), fails startup on entries without a dot, and match(url) compares the URI host for equality or a '.'+domain suffix.",
+          "files" : [ {
+            "path" : "src/main/java/com/agentic/shortener/config/DenylistProperties.java",
+            "change" : "create"
+          }, {
+            "path" : "src/main/java/com/agentic/shortener/link/DomainDenylist.java",
+            "change" : "create"
+          } ]
+        }, {
+          "id" : "T2",
+          "approach" : "LinkService gets DomainDenylist by constructor injection and checks it in create() right after UrlValidator, throwing BlockedDomainException; GlobalExceptionHandler maps it to 400 blocked_domain.",
+          "files" : [ {
+            "path" : "src/main/java/com/agentic/shortener/link/BlockedDomainException.java",
+            "change" : "create"
+          }, {
+            "path" : "src/main/java/com/agentic/shortener/link/LinkService.java",
+            "change" : "modify"
+          }, {
+            "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+            "change" : "modify"
+          } ]
+        } ],
+        "risks" : [ {
+          "risk" : "Security control: a matching bug either blocks legitimate domains or lets bad ones through",
+          "mitigation" : "Unit tests for subdomain, case, trailing dot and lookalike cases"
+        }, {
+          "risk" : "Misconfigured entries silently match nothing",
+          "mitigation" : "Fail startup on entries that are not domains"
+        } ]
+      }
+    },
+    "edits" : [ ],
+    "decisions" : [ {
+      "decision" : "Suffix match on '.'+domain",
+      "rationale" : "Plain endsWith would block notevil.example for evil.example.",
+      "alternatives" : [ "regex entries", "public-suffix aware matching" ]
+    } ],
+    "declaredRisk" : "HIGH",
+    "degraded" : false,
+    "summary" : "risk HIGH, 2 task designs, 2 computed callers"
+  },
+  "inputs" : {
+    "requirements" : "74e6bc01022f23b8093164ae2b9397879f1c72c90d660d4446bceed17c51f963",
+    "task_plan" : "7fb76e7bc62dc496af784df14e08cc0df54149c48c04801c6861e38ecaaca74c",
+    "codebase_index" : "b4d60ff9143e3ce347503f22230c90f872227adf50e9b57982659a1f10c1b99f"
+  },
+  "risk" : "HIGH"
+}

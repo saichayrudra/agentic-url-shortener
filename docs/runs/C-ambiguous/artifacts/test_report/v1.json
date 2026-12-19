@@ -1,0 +1,189 @@
+{
+  "success" : true,
+  "phase" : "test",
+  "compileErrors" : [ ],
+  "testsRun" : 59,
+  "failures" : 0,
+  "errors" : 0,
+  "skipped" : 0,
+  "tests" : [ {
+    "id" : "com.agentic.shortener.analytics.AnalyticsIntegrationTest#expiredLinksAreNotCounted",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.analytics.AnalyticsIntegrationTest#aggregatesClicksVisitorsReferrersDevicesAndExcludesBots",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.analytics.AnalyticsIntegrationTest#statsRequireAdminKeyAndValidWindow",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.analytics.ClickClassifierTest#classifiesDevices",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.analytics.ClickClassifierTest#detectsBotsAndMissingUserAgents",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.analytics.ClickClassifierTest#classifiesBrowsersInPrecedenceOrder",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.analytics.ClickClassifierTest#extractsReferrerHost",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.AliasPolicyTest#rejectsBadShapes",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.AliasPolicyTest#acceptsValidAliases",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.AliasPolicyTest#rejectsReservedWordsCaseInsensitively",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.CodeGeneratorTest#rejectsTooShortLength",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.CodeGeneratorTest#codesAreNotRepeatedInPractice",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.CodeGeneratorTest#generatesBase62CodesOfRequestedLength",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.DomainDenylistApiIntegrationTest#creatingALinkToADenylistedDomainIsRejected",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.DomainDenylistApiIntegrationTest#otherDomainsIncludingLookalikesAreStillAccepted",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.DomainDenylistApiIntegrationTest#existingLinksToADenylistedDomainStopRedirecting",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.DomainDenylistTest#doesNotBlockLookalikesOrOtherDomains",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.DomainDenylistTest#rejectsMalformedEntriesAtStartup",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.DomainDenylistTest#blocksListedDomainsAndTheirSubdomainsCaseInsensitively",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.LinkApiIntegrationTest#invalidAndInternalUrlsAreRejected",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.LinkApiIntegrationTest#reservedOrMalformedAliasIsRejected",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.LinkApiIntegrationTest#expiryInThePastIsRejected",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.LinkApiIntegrationTest#createsLinkWithGeneratedCodeAndRedirects",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.LinkApiIntegrationTest#healthEndpointIsUp",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.LinkApiIntegrationTest#deactivationNeedsAdminKeyAndTakesEffectImmediately",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.LinkApiIntegrationTest#expiredLinkIs410AndReportsExpiredStatus",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.LinkApiIntegrationTest#customAliasIsUsedAndConflictsAreRejected",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.LinkApiIntegrationTest#unknownCodeIs404",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.UrlValidatorTest#rejectsInternalHosts(String)[1]",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.UrlValidatorTest#rejectsInternalHosts(String)[2]",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.UrlValidatorTest#rejectsInternalHosts(String)[3]",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.UrlValidatorTest#rejectsInternalHosts(String)[4]",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.UrlValidatorTest#rejectsInternalHosts(String)[5]",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.UrlValidatorTest#rejectsInternalHosts(String)[6]",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.UrlValidatorTest#rejectsInternalHosts(String)[7]",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.UrlValidatorTest#rejectsInternalHosts(String)[8]",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.UrlValidatorTest#rejectsInternalHosts(String)[9]",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.UrlValidatorTest#rejectsInternalHosts(String)[10]",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.UrlValidatorTest#rejectsInternalHosts(String)[11]",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.UrlValidatorTest#rejectsInternalHosts(String)[12]",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.UrlValidatorTest#rejectsInternalHosts(String)[13]",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.UrlValidatorTest#rejectsInternalHosts(String)[14]",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.UrlValidatorTest#rejectsOverlongUrls",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.UrlValidatorTest#rejectsNonHttpOrMalformed(String)[1]",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.UrlValidatorTest#rejectsNonHttpOrMalformed(String)[2]",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.UrlValidatorTest#rejectsNonHttpOrMalformed(String)[3]",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.UrlValidatorTest#rejectsNonHttpOrMalformed(String)[4]",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.UrlValidatorTest#rejectsNonHttpOrMalformed(String)[5]",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.UrlValidatorTest#rejectsNonHttpOrMalformed(String)[6]",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.UrlValidatorTest#acceptsPublicHttpUrls(String)[1]",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.UrlValidatorTest#acceptsPublicHttpUrls(String)[2]",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.UrlValidatorTest#acceptsPublicHttpUrls(String)[3]",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.link.UrlValidatorTest#rejectsEmbeddedCredentials",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.web.RateLimitIntegrationTest#fourthCreateFromSameClientIsRejectedWithRetryAfter",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.web.RateLimiterTest#keysAreIndependent",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.web.RateLimiterTest#refillsOverTime",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.web.RateLimiterTest#allowsBurstUpToCapacityThenAsksToWait",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.web.RateLimiterTest#rejectsInvalidConfiguration",
+    "status" : "passed"
+  }, {
+    "id" : "com.agentic.shortener.web.RateLimiterTest#neverExceedsCapacityAfterLongIdle",
+    "status" : "passed"
+  } ],
+  "durationMillis" : 11425,
+  "workspaceHead" : "da1bb3462f3a843d0873e200590aa76dac65af52"
+}

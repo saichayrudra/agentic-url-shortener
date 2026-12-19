@@ -1,0 +1,55 @@
+{
+  "result" : {
+    "artifacts" : {
+      "release_report" : {
+        "recommendation" : "GO",
+        "workspaceHead" : "3b53659ebe021fff2aa30dc8e71a97c37e77e49a",
+        "diffStat" : "README.md                                          |  5 +-\n .../shortener/config/DenylistProperties.java       | 16 +++++\n .../shortener/link/BlockedDomainException.java     |  9 +++\n .../com/agentic/shortener/link/DomainDenylist.java | 63 ++++++++++++++++++++\n .../com/agentic/shortener/link/LinkService.java    | 11 +++-\n .../shortener/web/GlobalExceptionHandler.java      |  6 ++\n .../link/DomainDenylistApiIntegrationTest.java     | 68 ++++++++++++++++++++++\n .../agentic/shortener/link/DomainDenylistTest.java | 35 +++++++++++\n 8 files changed, 210 insertions(+), 3 deletions(-)",
+        "checks" : [ {
+          "id" : "all-stages-succeeded",
+          "passed" : true,
+          "detail" : "every stage before release succeeded"
+        }, {
+          "id" : "tests-green",
+          "passed" : true,
+          "detail" : "59 tests run, 0 failures"
+        }, {
+          "id" : "tested-code-is-released-code",
+          "passed" : true,
+          "detail" : "only documentation changed after the tested commit"
+        }, {
+          "id" : "review-approved",
+          "passed" : true,
+          "detail" : "review verdict APPROVE"
+        }, {
+          "id" : "no-pending-approvals",
+          "passed" : true,
+          "detail" : "no approvals waiting"
+        }, {
+          "id" : "approvals-current",
+          "passed" : true,
+          "detail" : "every high-impact change was approved as applied"
+        }, {
+          "id" : "audit-chain-valid",
+          "passed" : true,
+          "detail" : "161 events, chain intact"
+        }, {
+          "id" : "docs-not-degraded",
+          "passed" : true,
+          "detail" : "docs written"
+        } ]
+      }
+    },
+    "edits" : [ ],
+    "decisions" : [ ],
+    "declaredRisk" : "LOW",
+    "degraded" : false,
+    "summary" : "GO (8 checks)"
+  },
+  "inputs" : {
+    "review" : "117169824d0097c63ecd463655e6c6e9f9eb8efaf8443dbd978cf92edc30e3bd",
+    "docs_changes" : "bb4bc66c19cc2f433c6a3d33585b826f55a9cb65b6f430e566ac43521c70197b",
+    "test_report" : "472454a15db9ccbb94b643ca9062e1df85f83c1db77fff10e1ce42f9de3556b0"
+  },
+  "risk" : "LOW"
+}

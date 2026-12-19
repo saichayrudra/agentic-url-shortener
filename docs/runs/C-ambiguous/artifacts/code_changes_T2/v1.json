@@ -1,0 +1,24 @@
+{
+  "task" : "T2",
+  "summary" : "Reject denylisted destinations on create with 400 blocked_domain",
+  "files" : [ {
+    "path" : "src/main/java/com/agentic/shortener/link/BlockedDomainException.java",
+    "op" : "create"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkService.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkService.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkService.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+    "op" : "edit"
+  } ],
+  "editsHash" : "de4fe96f8594eae37b747ad7dfa4601802840256cef05c8ddf5b3b6acf0347f3"
+}

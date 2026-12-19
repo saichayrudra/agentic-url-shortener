@@ -1,0 +1,5 @@
+{
+  "summary" : "README endpoint table and a usage guide for bulk creation",
+  "degraded" : false,
+  "files" : [ "README.md", "docs/bulk-links.md" ]
+}

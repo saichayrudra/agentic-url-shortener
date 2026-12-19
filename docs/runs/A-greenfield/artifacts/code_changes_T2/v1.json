@@ -1,0 +1,15 @@
+{
+  "task" : "T2",
+  "summary" : "POST /api/v1/links/bulk controller; RateLimitFilter covers both create paths",
+  "files" : [ {
+    "path" : "src/main/java/com/agentic/shortener/link/BulkLinkController.java",
+    "op" : "create"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/RateLimitFilter.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/RateLimitFilter.java",
+    "op" : "edit"
+  } ],
+  "editsHash" : "5e03673b9dc49cad9e6a25c2156892fcccb8d8a104605be026adad1709683809"
+}

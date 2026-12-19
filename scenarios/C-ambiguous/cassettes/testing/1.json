@@ -1,0 +1,44 @@
+{
+  "key": "testing/1",
+  "agent": "testing",
+  "provenance": "authored-offline",
+  "model": "none (authored offline, not produced by a model)",
+  "promptSha256": null,
+  "note": "Scenario C tests for requirements v2.",
+  "response": {
+    "strategy": "Unit tests for the matcher's edge cases; API tests with a test-only denylist for the create path.",
+    "edits": [
+      {
+        "op": "create",
+        "path": "src/test/java/com/agentic/shortener/link/DomainDenylistTest.java",
+        "content": "package com.agentic.shortener.link;\n\nimport static org.assertj.core.api.Assertions.assertThat;\nimport static org.assertj.core.api.Assertions.assertThatThrownBy;\n\nimport com.agentic.shortener.config.DenylistProperties;\nimport java.util.List;\nimport org.junit.jupiter.api.Test;\n\nclass DomainDenylistTest {\n\n    private final DomainDenylist denylist = new DomainDenylist(new DenylistProperties(List.of(\"evil.example\", \"*.Phish.Example.\")));\n\n    @Test\n    void blocksListedDomainsAndTheirSubdomainsCaseInsensitively() {\n        assertThat(denylist.match(\"https://evil.example/x\")).contains(\"evil.example\");\n        assertThat(denylist.match(\"https://a.b.EVIL.example/x\")).contains(\"evil.example\");\n        assertThat(denylist.match(\"https://login.phish.example./\")).contains(\"phish.example\");\n        assertThat(denylist.match(\"https://phish.example:8443/a?b=c\")).contains(\"phish.example\");\n    }\n\n    @Test\n    void doesNotBlockLookalikesOrOtherDomains() {\n        assertThat(denylist.match(\"https://notevil.example/\")).isEmpty();\n        assertThat(denylist.match(\"https://evil.example.com/\")).isEmpty();\n        assertThat(denylist.match(\"https://example.com/evil.example\")).isEmpty();\n        assertThat(new DomainDenylist(new DenylistProperties(null)).match(\"https://evil.example/\")).isEmpty();\n    }\n\n    @Test\n    void rejectsMalformedEntriesAtStartup() {\n        assertThatThrownBy(() -> new DomainDenylist(new DenylistProperties(List.of(\"localhost\"))))\n                .isInstanceOf(IllegalStateException.class);\n    }\n}\n"
+      },
+      {
+        "op": "create",
+        "path": "src/test/java/com/agentic/shortener/link/DomainDenylistApiIntegrationTest.java",
+        "content": "package com.agentic.shortener.link;\n\nimport static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;\nimport static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;\nimport static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;\nimport static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;\n\nimport com.agentic.shortener.support.TestClockConfig;\nimport org.junit.jupiter.api.Test;\nimport org.springframework.beans.factory.annotation.Autowired;\nimport org.springframework.boot.test.context.SpringBootTest;\nimport org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;\nimport org.springframework.context.annotation.Import;\nimport org.springframework.http.MediaType;\nimport org.springframework.test.context.ActiveProfiles;\nimport org.springframework.test.web.servlet.MockMvc;\nimport org.springframework.test.web.servlet.ResultActions;\n\n@SpringBootTest(properties = \"shortener.denylist.domains=evil.example,phish.example\")\n@AutoConfigureMockMvc\n@ActiveProfiles(\"test\")\n@Import(TestClockConfig.class)\nclass DomainDenylistApiIntegrationTest {\n\n    @Autowired\n    MockMvc mvc;\n\n    private ResultActions create(String url, String alias) throws Exception {\n        return mvc.perform(post(\"/api/v1/links\").contentType(MediaType.APPLICATION_JSON)\n                .content(\"{\\\"url\\\":\\\"\" + url + \"\\\",\\\"alias\\\":\\\"\" + alias + \"\\\"}\"));\n    }\n\n    @Test\n    void creatingALinkToADenylistedDomainIsRejected() throws Exception {\n        create(\"https://evil.example/login\", \"deny-direct\")\n                .andExpect(status().isBadRequest())\n                .andExpect(jsonPath(\"$.code\").value(\"blocked_domain\"));\n        create(\"https://shop.SUB.Phish.Example/cart\", \"deny-sub\")\n                .andExpect(status().isBadRequest())\n                .andExpect(jsonPath(\"$.code\").value(\"blocked_domain\"));\n        mvc.perform(get(\"/api/v1/links/deny-direct\")).andExpect(status().isNotFound());\n    }\n\n    @Test\n    void otherDomainsIncludingLookalikesAreStillAccepted() throws Exception {\n        create(\"https://notevil.example/\", \"deny-lookalike\").andExpect(status().isCreated());\n        create(\"https://example.com/evil.example\", \"deny-path\").andExpect(status().isCreated());\n    }\n}\n"
+      }
+    ],
+    "mappings": [
+      {
+        "ac": "AC1",
+        "tests": [
+          "com.agentic.shortener.link.DomainDenylistApiIntegrationTest#creatingALinkToADenylistedDomainIsRejected"
+        ]
+      },
+      {
+        "ac": "AC2",
+        "tests": [
+          "com.agentic.shortener.link.DomainDenylistTest#blocksListedDomainsAndTheirSubdomainsCaseInsensitively",
+          "com.agentic.shortener.link.DomainDenylistTest#doesNotBlockLookalikesOrOtherDomains",
+          "com.agentic.shortener.link.DomainDenylistTest#rejectsMalformedEntriesAtStartup",
+          "com.agentic.shortener.link.DomainDenylistApiIntegrationTest#otherDomainsIncludingLookalikesAreStillAccepted"
+        ]
+      }
+    ],
+    "decisions": []
+  },
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "latencyMillis": 0
+}

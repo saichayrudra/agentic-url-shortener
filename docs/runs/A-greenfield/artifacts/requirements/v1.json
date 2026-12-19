@@ -1,0 +1,29 @@
+{
+  "title" : "Bulk creation of short links",
+  "summary" : "Add POST /api/v1/links/bulk that creates up to 100 links in one call. Each item is validated and created independently with the same rules as a single create, and the response reports a per-item outcome in request order. The endpoint shares the existing create rate limit.",
+  "changeType" : "greenfield",
+  "functional" : [ "Accept a JSON body {\"links\": [CreateLinkRequest, ...]} with 1 to 100 items.", "Create each valid item exactly as POST /api/v1/links would (validation, alias policy, conflict detection, expiry).", "Report one result per item, at the same index as in the request, with status created (and the link) or failed (with an error code and detail).", "Reject an empty or oversized batch as a whole before creating anything." ],
+  "nonFunctional" : [ "Per-item error codes must match the single-create API (invalid_url, alias_conflict, invalid_request).", "The bulk endpoint must be covered by the same per-client create rate limit as single creates.", "No new dependencies and no schema change." ],
+  "acceptanceCriteria" : [ {
+    "id" : "AC1",
+    "text" : "POST /api/v1/links/bulk with 1..100 valid items returns 200 with created=n, failed=0 and results[i] = {index: i, status: created, link: {code, shortUrl, url, ...}} in request order; each created code redirects to its url."
+  }, {
+    "id" : "AC2",
+    "text" : "Items that fail validation (non-http(s) url, reserved or malformed alias, alias already taken, including by an earlier item in the same batch) get status failed with error invalid_url, invalid_request or alias_conflict, while the other items are still created; the response is 200 and created/failed counts are correct."
+  }, {
+    "id" : "AC3",
+    "text" : "A batch with 0 items or more than 100 items returns 400 with code invalid_request and creates no links."
+  }, {
+    "id" : "AC4",
+    "text" : "Bulk requests consume the same per-client create rate limit as POST /api/v1/links; when it is exhausted the bulk endpoint answers 429 with code rate_limited."
+  } ],
+  "assumptions" : [ "Partial success is reported with HTTP 200 and per-item status rather than 207 Multi-Status, because most HTTP clients and spreadsheet tools handle 200 more simply.", "A bulk request counts as one request against the rate limit; the 100-item cap bounds how much one request can create.", "Items are processed sequentially in request order, so an alias used twice in a batch is created for the first item and conflicts for the later one." ],
+  "outOfScope" : [ "CSV upload", "Asynchronous or background batch jobs", "Idempotency keys for retried batches" ],
+  "openQuestions" : [ {
+    "id" : "Q1",
+    "question" : "Should a bulk request consume one rate-limit token per item instead of one per request?",
+    "blocking" : false,
+    "options" : [ "one token per request (default, documented as an assumption)", "one token per item" ]
+  } ],
+  "requirementVersion" : 1
+}

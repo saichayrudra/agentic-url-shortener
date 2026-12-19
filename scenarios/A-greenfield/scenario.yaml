@@ -1,0 +1,9 @@
+id: A-greenfield
+title: "Greenfield: bulk link creation API"
+type: greenfield
+description: >
+  A new capability built from a short, high-level request. Shows requirement analysis,
+  decomposition into two dependent tasks, design, implementation and tests written in
+  parallel, a real Maven build and test run, review, documentation and a release decision.
+requirementFile: requirement.md
+decisionsFile: human-decisions.yaml

@@ -1,0 +1,6 @@
+{
+  "version" : 1,
+  "text" : "# Request from customer support\n\nCustomers print short links on posters and QR codes. When the destination page moves, they\nhave to create a new short link and reprint everything. Let an administrator change where an\nexisting short link points, without changing its code.\n\n- Only administrators may do it (same admin key as deactivation).\n- The new destination must pass the same checks as on creation.\n- Visitors must go to the new destination as soon as the change is made.\n- We want to see when a link was last changed.\n",
+  "clarifications" : [ ],
+  "amendments" : [ ]
+}

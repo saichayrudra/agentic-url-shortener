@@ -1,0 +1,60 @@
+{
+  "key": "code_generation_T1/1",
+  "agent": "code-generation",
+  "provenance": "authored-offline",
+  "model": "none (authored offline, not produced by a model)",
+  "promptSha256": null,
+  "note": "Scenario B T1. Creates a migration, which the policy engine classifies HIGH, so a human approves it before it is applied.",
+  "response": {
+    "summary": "V3 migration adding links.updated_at; Link.changeTarget and getUpdatedAt; LinkResponse.updatedAt",
+    "edits": [
+      {
+        "op": "create",
+        "path": "src/main/resources/db/migration/V3__add_link_updated_at.sql",
+        "content": "-- Records when a link's destination was last changed. Nullable: existing links were never updated.\nALTER TABLE links ADD COLUMN updated_at TIMESTAMP WITH TIME ZONE;\n"
+      },
+      {
+        "op": "edit",
+        "path": "src/main/java/com/agentic/shortener/link/Link.java",
+        "find": "    @Column(name = \"deactivated_at\")\n    private Instant deactivatedAt;\n",
+        "replace": "    @Column(name = \"deactivated_at\")\n    private Instant deactivatedAt;\n\n    @Column(name = \"updated_at\")\n    private Instant updatedAt;\n"
+      },
+      {
+        "op": "edit",
+        "path": "src/main/java/com/agentic/shortener/link/Link.java",
+        "find": "    public void deactivate(Instant now) {",
+        "replace": "    /** Points the link at a new destination. The caller validates the url and evicts caches. */\n    public void changeTarget(String newTargetUrl, Instant now) {\n        this.targetUrl = newTargetUrl;\n        this.updatedAt = now;\n    }\n\n    public void deactivate(Instant now) {"
+      },
+      {
+        "op": "edit",
+        "path": "src/main/java/com/agentic/shortener/link/Link.java",
+        "find": "    public Instant getDeactivatedAt() {\n        return deactivatedAt;\n    }\n",
+        "replace": "    public Instant getDeactivatedAt() {\n        return deactivatedAt;\n    }\n\n    public Instant getUpdatedAt() {\n        return updatedAt;\n    }\n"
+      },
+      {
+        "op": "edit",
+        "path": "src/main/java/com/agentic/shortener/link/LinkResponse.java",
+        "find": "        Instant expiresAt,\n        String status) {",
+        "replace": "        Instant expiresAt,\n        Instant updatedAt,\n        String status) {"
+      },
+      {
+        "op": "edit",
+        "path": "src/main/java/com/agentic/shortener/link/LinkResponse.java",
+        "find": "link.isCustomAlias(), link.getCreatedAt(), link.getExpiresAt(), status);",
+        "replace": "link.isCustomAlias(), link.getCreatedAt(), link.getExpiresAt(), link.getUpdatedAt(), status);"
+      }
+    ],
+    "decisions": [
+      {
+        "decision": "Nullable column without backfill",
+        "rationale": "NULL truthfully means 'never changed'; avoids rewriting every row.",
+        "alternatives": [
+          "backfill with created_at"
+        ]
+      }
+    ]
+  },
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "latencyMillis": 0
+}

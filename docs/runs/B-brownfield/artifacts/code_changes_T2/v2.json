@@ -1,0 +1,18 @@
+{
+  "task" : "T2",
+  "summary" : "Evict the redirect cache entry after the update is committed",
+  "files" : [ {
+    "path" : "src/main/java/com/agentic/shortener/link/UpdateLinkRequest.java",
+    "op" : "create"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkService.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkController.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkController.java",
+    "op" : "edit"
+  } ],
+  "editsHash" : "fec8c5696a194b87f1fc79159d09c91b7a86f97ddd4412c0e5d5de80daf61b37"
+}

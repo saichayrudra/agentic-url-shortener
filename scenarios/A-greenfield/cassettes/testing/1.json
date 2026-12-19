@@ -1,0 +1,59 @@
+{
+  "key": "testing/1",
+  "agent": "testing",
+  "provenance": "authored-offline",
+  "model": "none (authored offline, not produced by a model)",
+  "promptSha256": null,
+  "note": "Scenario A tests, written from the acceptance criteria in parallel with the implementation.",
+  "response": {
+    "strategy": "Black-box integration tests through MockMvc against the HTTP contract, using the same test profile and clock as the existing suite. Rate limiting is tested in its own context with a capacity of 2 so it does not affect other tests.",
+    "edits": [
+      {
+        "op": "create",
+        "path": "src/test/java/com/agentic/shortener/link/BulkLinkApiIntegrationTest.java",
+        "content": "package com.agentic.shortener.link;\n\nimport static org.hamcrest.Matchers.endsWith;\nimport static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;\nimport static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;\nimport static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;\nimport static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;\nimport static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;\n\nimport com.agentic.shortener.support.TestClockConfig;\nimport org.junit.jupiter.api.Test;\nimport org.springframework.beans.factory.annotation.Autowired;\nimport org.springframework.boot.test.context.SpringBootTest;\nimport org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;\nimport org.springframework.context.annotation.Import;\nimport org.springframework.http.MediaType;\nimport org.springframework.test.context.ActiveProfiles;\nimport org.springframework.test.web.servlet.MockMvc;\nimport org.springframework.test.web.servlet.ResultActions;\n\n@SpringBootTest\n@AutoConfigureMockMvc\n@ActiveProfiles(\"test\")\n@Import(TestClockConfig.class)\nclass BulkLinkApiIntegrationTest {\n\n    @Autowired\n    MockMvc mvc;\n\n    private ResultActions bulk(String body) throws Exception {\n        return mvc.perform(post(\"/api/v1/links/bulk\").contentType(MediaType.APPLICATION_JSON).content(body));\n    }\n\n    @Test\n    void createsEveryValidItemAndReportsResultsInRequestOrder() throws Exception {\n        bulk(\"\"\"\n                {\"links\":[\n                  {\"url\":\"https://example.com/a\"},\n                  {\"url\":\"https://example.com/b\",\"alias\":\"bulk-b\"}\n                ]}\"\"\")\n                .andExpect(status().isOk())\n                .andExpect(jsonPath(\"$.created\").value(2))\n                .andExpect(jsonPath(\"$.failed\").value(0))\n                .andExpect(jsonPath(\"$.results[0].index\").value(0))\n                .andExpect(jsonPath(\"$.results[0].status\").value(\"created\"))\n                .andExpect(jsonPath(\"$.results[0].link.url\").value(\"https://example.com/a\"))\n                .andExpect(jsonPath(\"$.results[1].index\").value(1))\n                .andExpect(jsonPath(\"$.results[1].link.code\").value(\"bulk-b\"))\n                .andExpect(jsonPath(\"$.results[1].link.shortUrl\").value(endsWith(\"/bulk-b\")));\n\n        mvc.perform(get(\"/bulk-b\"))\n                .andExpect(status().isFound())\n                .andExpect(header().string(\"Location\", \"https://example.com/b\"));\n    }\n\n    @Test\n    void invalidItemsFailIndividuallyWithoutFailingTheBatch() throws Exception {\n        bulk(\"\"\"\n                {\"links\":[\n                  {\"url\":\"ftp://example.com/file\"},\n                  {\"url\":\"https://example.com/ok\",\"alias\":\"bulk-dup\"},\n                  {\"url\":\"https://example.com/again\",\"alias\":\"bulk-dup\"},\n                  {\"url\":\"https://example.com/x\",\"alias\":\"api\"},\n                  {\"url\":\"https://example.com/fine\"}\n                ]}\"\"\")\n                .andExpect(status().isOk())\n                .andExpect(jsonPath(\"$.created\").value(2))\n                .andExpect(jsonPath(\"$.failed\").value(3))\n                .andExpect(jsonPath(\"$.results[0].status\").value(\"failed\"))\n                .andExpect(jsonPath(\"$.results[0].error\").value(\"invalid_url\"))\n                .andExpect(jsonPath(\"$.results[1].status\").value(\"created\"))\n                .andExpect(jsonPath(\"$.results[2].error\").value(\"alias_conflict\"))\n                .andExpect(jsonPath(\"$.results[3].error\").value(\"invalid_request\"))\n                .andExpect(jsonPath(\"$.results[4].status\").value(\"created\"));\n    }\n\n    @Test\n    void emptyOrOversizedBatchIsRejectedAndCreatesNothing() throws Exception {\n        bulk(\"{\\\"links\\\":[]}\")\n                .andExpect(status().isBadRequest())\n                .andExpect(jsonPath(\"$.code\").value(\"invalid_request\"));\n\n        StringBuilder body = new StringBuilder(\"{\\\"links\\\":[\");\n        for (int i = 0; i < 101; i++) {\n            body.append(i == 0 ? \"\" : \",\").append(\"{\\\"url\\\":\\\"https://example.com/n\").append(i)\n                    .append(\"\\\",\\\"alias\\\":\\\"oversize-\").append(i).append(\"\\\"}\");\n        }\n        bulk(body.append(\"]}\").toString())\n                .andExpect(status().isBadRequest())\n                .andExpect(jsonPath(\"$.code\").value(\"invalid_request\"));\n\n        mvc.perform(get(\"/oversize-0\")).andExpect(status().isNotFound());\n    }\n}\n"
+      },
+      {
+        "op": "create",
+        "path": "src/test/java/com/agentic/shortener/web/BulkRateLimitIntegrationTest.java",
+        "content": "package com.agentic.shortener.web;\n\nimport static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;\nimport static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;\nimport static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;\n\nimport com.agentic.shortener.support.TestClockConfig;\nimport org.junit.jupiter.api.Test;\nimport org.springframework.beans.factory.annotation.Autowired;\nimport org.springframework.boot.test.context.SpringBootTest;\nimport org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;\nimport org.springframework.context.annotation.Import;\nimport org.springframework.http.MediaType;\nimport org.springframework.test.context.ActiveProfiles;\nimport org.springframework.test.web.servlet.MockMvc;\n\n@SpringBootTest(properties = {\"shortener.rate-limit.capacity=2\", \"shortener.rate-limit.refill-per-minute=1\"})\n@AutoConfigureMockMvc\n@ActiveProfiles(\"test\")\n@Import(TestClockConfig.class)\nclass BulkRateLimitIntegrationTest {\n\n    @Autowired\n    MockMvc mvc;\n\n    @Test\n    void bulkAndSingleCreatesShareOneRateLimit() throws Exception {\n        mvc.perform(post(\"/api/v1/links\").contentType(MediaType.APPLICATION_JSON)\n                        .content(\"{\\\"url\\\":\\\"https://example.com/single\\\"}\"))\n                .andExpect(status().isCreated());\n        mvc.perform(post(\"/api/v1/links/bulk\").contentType(MediaType.APPLICATION_JSON)\n                        .content(\"{\\\"links\\\":[{\\\"url\\\":\\\"https://example.com/b1\\\"}]}\"))\n                .andExpect(status().isOk());\n        mvc.perform(post(\"/api/v1/links/bulk\").contentType(MediaType.APPLICATION_JSON)\n                        .content(\"{\\\"links\\\":[{\\\"url\\\":\\\"https://example.com/b2\\\"}]}\"))\n                .andExpect(status().isTooManyRequests())\n                .andExpect(jsonPath(\"$.code\").value(\"rate_limited\"));\n    }\n}\n"
+      }
+    ],
+    "mappings": [
+      {
+        "ac": "AC1",
+        "tests": [
+          "com.agentic.shortener.link.BulkLinkApiIntegrationTest#createsEveryValidItemAndReportsResultsInRequestOrder"
+        ]
+      },
+      {
+        "ac": "AC2",
+        "tests": [
+          "com.agentic.shortener.link.BulkLinkApiIntegrationTest#invalidItemsFailIndividuallyWithoutFailingTheBatch"
+        ]
+      },
+      {
+        "ac": "AC3",
+        "tests": [
+          "com.agentic.shortener.link.BulkLinkApiIntegrationTest#emptyOrOversizedBatchIsRejectedAndCreatesNothing"
+        ]
+      },
+      {
+        "ac": "AC4",
+        "tests": [
+          "com.agentic.shortener.web.BulkRateLimitIntegrationTest#bulkAndSingleCreatesShareOneRateLimit"
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "decision": "Test the in-batch alias conflict explicitly",
+        "rationale": "It is the case most likely to break if items are ever processed in parallel.",
+        "alternatives": []
+      }
+    ]
+  },
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "latencyMillis": 0
+}

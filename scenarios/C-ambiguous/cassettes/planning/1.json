@@ -1,0 +1,52 @@
+{
+  "key": "planning/1",
+  "agent": "planning",
+  "provenance": "authored-offline",
+  "model": "none (authored offline, not produced by a model)",
+  "promptSha256": null,
+  "note": "Scenario C planning for requirements v2.",
+  "response": {
+    "tasks": [
+      {
+        "id": "T1",
+        "title": "Denylist configuration and domain matcher",
+        "dependsOn": [],
+        "acceptanceCriteria": [
+          "AC2"
+        ],
+        "files": [
+          "src/main/java/com/agentic/shortener/config/DenylistProperties.java",
+          "src/main/java/com/agentic/shortener/link/DomainDenylist.java"
+        ]
+      },
+      {
+        "id": "T2",
+        "title": "Refuse denylisted destinations on create",
+        "dependsOn": [
+          "T1"
+        ],
+        "acceptanceCriteria": [
+          "AC1"
+        ],
+        "files": [
+          "src/main/java/com/agentic/shortener/link/BlockedDomainException.java",
+          "src/main/java/com/agentic/shortener/link/LinkService.java",
+          "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java"
+        ]
+      }
+    ],
+    "sequencingRationale": "T2 injects the matcher T1 creates into LinkService.",
+    "decisions": [
+      {
+        "decision": "Separate DenylistProperties instead of extending ShortenerProperties",
+        "rationale": "Adding a component to the ShortenerProperties record would change its constructor, which existing tests call.",
+        "alternatives": [
+          "new field on ShortenerProperties"
+        ]
+      }
+    ]
+  },
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "latencyMillis": 0
+}

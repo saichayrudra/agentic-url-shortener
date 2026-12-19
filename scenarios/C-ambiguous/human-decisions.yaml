@@ -1,0 +1,28 @@
+# Scripted human decisions for the unattended demo run (recorded in the audit as scripted).
+decisions:
+  - node: requirement_analysis
+    kind: CLARIFICATION
+    by: security-lead
+    answers:
+      Q1: "Block known-bad destination domains when a link is created. No warning pages and no calls to external reputation services."
+      Q2: "A denylist in application configuration (shortener.denylist.domains), maintained by the security team. A listed domain also blocks its subdomains."
+      Q3: "Only new links for now. Existing links are out of scope."
+  - node: design
+    kind: CHANGE_APPROVAL
+    decision: APPROVE
+    by: security-lead
+    comment: "Denylist at creation only, as clarified."
+  - node: design
+    kind: CHANGE_APPROVAL
+    decision: APPROVE
+    by: security-lead
+    comment: "Re-approved after the amendment: redirect-time check added as T3."
+  - node: release_readiness
+    kind: RELEASE
+    decision: APPROVE
+    by: release-manager
+    comment: "GO; denylist starts empty in production config until security provides the list."
+amendments:
+  - afterNode: code_generation
+    by: product-owner
+    text: "Change of scope after review with security: links created before a domain was added to the denylist must also stop redirecting. They should answer 410 Gone, like deactivated links."

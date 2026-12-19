@@ -1,0 +1,28 @@
+{
+  "task" : {
+    "id" : "T1",
+    "title" : "Schema and model: updated_at column, Link.changeTarget, updatedAt in responses",
+    "dependsOn" : [ ],
+    "acceptanceCriteria" : [ "AC1" ],
+    "files" : [ "src/main/resources/db/migration/V3__add_link_updated_at.sql", "src/main/java/com/agentic/shortener/link/Link.java", "src/main/java/com/agentic/shortener/link/LinkResponse.java" ]
+  },
+  "design" : {
+    "id" : "T1",
+    "approach" : "V3 migration; Link gets updatedAt column, getter and changeTarget(String, Instant); LinkResponse adds updatedAt between expiresAt and status.",
+    "files" : [ {
+      "path" : "src/main/resources/db/migration/V3__add_link_updated_at.sql",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+      "change" : "modify"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/LinkResponse.java",
+      "change" : "modify"
+    } ]
+  },
+  "acceptanceCriteria" : [ {
+    "id" : "AC1",
+    "text" : "PATCH /api/v1/links/{code} with a valid url and admin key returns 200 with the same code, the new url and updatedAt equal to the time of the change; GET /api/v1/links/{code} then shows the new url."
+  } ],
+  "constraints" : [ "The new url passes the same UrlValidator checks as on create (scheme, credentials, private and internal hosts).", "Same admin-key protection as DELETE /api/v1/links/{code}.", "Schema changes only through a new Flyway migration; existing migrations are immutable.", "Existing endpoints and tests keep working (full regression suite)." ]
+}

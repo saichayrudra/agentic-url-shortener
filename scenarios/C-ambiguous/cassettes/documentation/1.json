@@ -1,0 +1,34 @@
+{
+  "key": "documentation/1",
+  "agent": "documentation",
+  "provenance": "authored-offline",
+  "model": "none (authored offline, not produced by a model)",
+  "promptSha256": null,
+  "note": "Scenario C documentation.",
+  "response": {
+    "summary": "README: blocked_domain error, 410 for denylisted destinations, denylist configuration",
+    "edits": [
+      {
+        "op": "edit",
+        "path": "README.md",
+        "find": "| POST | `/api/v1/links` | Create a link (`url`, optional `alias`, `expiresAt`) | 201 + `Location` | 400 `invalid_url`, `invalid_request`; 409 `alias_conflict`; 429 `rate_limited` |",
+        "replace": "| POST | `/api/v1/links` | Create a link (`url`, optional `alias`, `expiresAt`) | 201 + `Location` | 400 `invalid_url`, `invalid_request`, `blocked_domain`; 409 `alias_conflict`; 429 `rate_limited` |"
+      },
+      {
+        "op": "edit",
+        "path": "README.md",
+        "find": "| GET | `/{code}` | Redirect | 302 | 404 `not_found`; 410 `gone` (expired or deactivated) |\n",
+        "replace": "| GET | `/{code}` | Redirect | 302 | 404 `not_found`; 410 `gone` (expired, deactivated or destination denylisted) |\n"
+      },
+      {
+        "op": "edit",
+        "path": "README.md",
+        "find": "| `shortener.block-private-hosts` | | `true` |\n",
+        "replace": "| `shortener.block-private-hosts` | | `true` |\n| `shortener.denylist.domains` | | empty. Comma-separated domains; each also blocks its subdomains. Applies to new links and to redirects of existing ones |\n"
+      }
+    ]
+  },
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "latencyMillis": 0
+}

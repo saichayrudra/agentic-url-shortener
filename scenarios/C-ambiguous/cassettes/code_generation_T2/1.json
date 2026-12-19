@@ -1,0 +1,52 @@
+{
+  "key": "code_generation_T2/1",
+  "agent": "code-generation",
+  "provenance": "authored-offline",
+  "model": "none (authored offline, not produced by a model)",
+  "promptSha256": null,
+  "note": "Scenario C T2. Kept across the re-plan because its slice did not change.",
+  "response": {
+    "summary": "Reject denylisted destinations on create with 400 blocked_domain",
+    "edits": [
+      {
+        "op": "create",
+        "path": "src/main/java/com/agentic/shortener/link/BlockedDomainException.java",
+        "content": "package com.agentic.shortener.link;\n\n/** The destination is on the security team's denylist. Answered as 400 with code blocked_domain. */\npublic class BlockedDomainException extends RuntimeException {\n\n    public BlockedDomainException(String domain) {\n        super(\"destinations on \" + domain + \" are not allowed\");\n    }\n}\n"
+      },
+      {
+        "op": "edit",
+        "path": "src/main/java/com/agentic/shortener/link/LinkService.java",
+        "find": "    private final Clock clock;\n\n    public LinkService(LinkRepository repository, LinkResolver resolver, CodeGenerator codeGenerator,\n            UrlValidator urlValidator, ShortenerProperties properties, Clock clock) {",
+        "replace": "    private final Clock clock;\n    private final DomainDenylist denylist;\n\n    public LinkService(LinkRepository repository, LinkResolver resolver, CodeGenerator codeGenerator,\n            UrlValidator urlValidator, ShortenerProperties properties, Clock clock, DomainDenylist denylist) {"
+      },
+      {
+        "op": "edit",
+        "path": "src/main/java/com/agentic/shortener/link/LinkService.java",
+        "find": "        this.clock = clock;\n    }",
+        "replace": "        this.clock = clock;\n        this.denylist = denylist;\n    }"
+      },
+      {
+        "op": "edit",
+        "path": "src/main/java/com/agentic/shortener/link/LinkService.java",
+        "find": "        String url = urlValidator.validate(request.url());\n        Instant now = clock.instant();",
+        "replace": "        String url = urlValidator.validate(request.url());\n        denylist.match(url).ifPresent(domain -> {\n            throw new BlockedDomainException(domain);\n        });\n        Instant now = clock.instant();"
+      },
+      {
+        "op": "edit",
+        "path": "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+        "find": "import com.agentic.shortener.link.AliasConflictException;\n",
+        "replace": "import com.agentic.shortener.link.AliasConflictException;\nimport com.agentic.shortener.link.BlockedDomainException;\n"
+      },
+      {
+        "op": "edit",
+        "path": "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+        "find": "    @ExceptionHandler(IllegalArgumentException.class)",
+        "replace": "    @ExceptionHandler(BlockedDomainException.class)\n    ProblemDetail blockedDomain(BlockedDomainException e) {\n        return problem(HttpStatus.BAD_REQUEST, \"blocked_domain\", e.getMessage());\n    }\n\n    @ExceptionHandler(IllegalArgumentException.class)"
+      }
+    ],
+    "decisions": []
+  },
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "latencyMillis": 0
+}

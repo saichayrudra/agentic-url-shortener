@@ -1,0 +1,27 @@
+{
+  "key": "code_generation_T1/1",
+  "agent": "code-generation",
+  "provenance": "authored-offline",
+  "model": "none (authored offline, not produced by a model)",
+  "promptSha256": null,
+  "note": "Scenario C T1. Kept across the re-plan because its slice did not change.",
+  "response": {
+    "summary": "DenylistProperties and DomainDenylist matcher",
+    "edits": [
+      {
+        "op": "create",
+        "path": "src/main/java/com/agentic/shortener/config/DenylistProperties.java",
+        "content": "package com.agentic.shortener.config;\n\nimport java.util.List;\nimport org.springframework.boot.context.properties.ConfigurationProperties;\n\n/**\n * Destination domains the service refuses to shorten, maintained by the security team in\n * configuration (shortener.denylist.domains). A listed domain also covers its subdomains.\n */\n@ConfigurationProperties(prefix = \"shortener.denylist\")\npublic record DenylistProperties(List<String> domains) {\n\n    public DenylistProperties {\n        domains = domains == null ? List.of() : List.copyOf(domains);\n    }\n}\n"
+      },
+      {
+        "op": "create",
+        "path": "src/main/java/com/agentic/shortener/link/DomainDenylist.java",
+        "content": "package com.agentic.shortener.link;\n\nimport com.agentic.shortener.config.DenylistProperties;\nimport java.net.URI;\nimport java.util.LinkedHashSet;\nimport java.util.Locale;\nimport java.util.Optional;\nimport java.util.Set;\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\nimport org.springframework.stereotype.Component;\n\n/**\n * Matches a destination's host against the configured denylist. \"evil.example\" blocks\n * evil.example and any subdomain (a.b.evil.example) but not lookalikes such as notevil.example.\n * Matching is case-insensitive and ignores a trailing dot in the host.\n */\n@Component\npublic class DomainDenylist {\n\n    private static final Logger log = LoggerFactory.getLogger(DomainDenylist.class);\n\n    private final Set<String> domains = new LinkedHashSet<>();\n\n    public DomainDenylist(DenylistProperties properties) {\n        for (String raw : properties.domains()) {\n            String d = normalize(raw.startsWith(\"*.\") ? raw.substring(2) : raw);\n            if (d.isEmpty() || !d.contains(\".\")) {\n                throw new IllegalStateException(\"invalid denylist entry '\" + raw + \"': expected a domain like example.com\");\n            }\n            domains.add(d);\n        }\n        log.info(\"domain denylist loaded with {} entries\", domains.size());\n    }\n\n    /** Returns the denylisted domain that covers the url's host, if any. */\n    public Optional<String> match(String url) {\n        String host;\n        try {\n            host = URI.create(url).getHost();\n        } catch (IllegalArgumentException e) {\n            return Optional.empty();\n        }\n        if (host == null) {\n            return Optional.empty();\n        }\n        String h = normalize(host);\n        for (String d : domains) {\n            if (h.equals(d) || h.endsWith(\".\" + d)) {\n                return Optional.of(d);\n            }\n        }\n        return Optional.empty();\n    }\n\n    private static String normalize(String s) {\n        String v = s.strip().toLowerCase(Locale.ROOT);\n        while (v.endsWith(\".\")) {\n            v = v.substring(0, v.length() - 1);\n        }\n        return v;\n    }\n}\n"
+      }
+    ],
+    "decisions": []
+  },
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "latencyMillis": 0
+}

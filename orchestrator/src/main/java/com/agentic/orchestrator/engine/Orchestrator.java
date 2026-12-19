@@ -639,7 +639,8 @@ public class Orchestrator {
         rec.nodeId = spec.id;
         rec.kind = kind;
         rec.reason = n.why();
-        rec.riskLevel = n.risk().name();
+        // The stage's own impact counts too: a release is high impact even when its content is not.
+        rec.riskLevel = (spec.impact != null && spec.impact.atLeast(n.risk()) ? spec.impact : n.risk()).name();
         rec.requestedAt = clock.instant();
         rec.boundHashes.put("proposal", proposalHash);
         rec.boundHashes.putAll(n.inputs());
@@ -680,7 +681,7 @@ public class Orchestrator {
                 .put("attempt", ns.attempts);
         d.set("ownerHints", Json.MAPPER.valueToTree(failure.ownerHints()));
         audit.append("node_failed", spec.id, spec.taskId, spec.agent, d);
-        log.accept("  ✗ " + spec.id + ": " + failure.failureClass() + " " + firstLine(failure.message()));
+        log.accept("  ✗ " + spec.id + ": " + failure.failureClass() + " " + truncate(failure.message().replace("\n", " | "), 300));
 
         RouteDecision decision = router.route(failure, spec, ns, state, state.graph);
         ObjectNode rd = Json.object().put("action", decision.action().name()).put("rule", decision.rule())

@@ -1,0 +1,45 @@
+{
+  "key": "code_generation_T1/1",
+  "agent": "code-generation",
+  "provenance": "authored-offline",
+  "model": "none (authored offline, not produced by a model)",
+  "promptSha256": null,
+  "note": "Scenario A T1 implementation.",
+  "response": {
+    "summary": "Bulk request/response records and BulkLinkService delegating each item to LinkService.create",
+    "edits": [
+      {
+        "op": "create",
+        "path": "src/main/java/com/agentic/shortener/link/BulkCreateRequest.java",
+        "content": "package com.agentic.shortener.link;\n\nimport jakarta.validation.constraints.NotNull;\nimport jakarta.validation.constraints.Size;\nimport java.util.List;\n\n/**\n * A batch of links to create. Items are not validated as a group: each one is checked on its\n * own so one bad entry does not fail the batch. Only the batch size is validated up front.\n */\npublic record BulkCreateRequest(\n        @NotNull(message = \"is required\")\n        @Size(min = 1, max = BulkCreateRequest.MAX_ITEMS, message = \"must contain between 1 and 100 items\")\n        List<CreateLinkRequest> links) {\n\n    public static final int MAX_ITEMS = 100;\n}\n"
+      },
+      {
+        "op": "create",
+        "path": "src/main/java/com/agentic/shortener/link/BulkItemResult.java",
+        "content": "package com.agentic.shortener.link;\n\nimport com.fasterxml.jackson.annotation.JsonInclude;\n\n/** Outcome of one batch item, reported at the same index as in the request. */\n@JsonInclude(JsonInclude.Include.NON_NULL)\npublic record BulkItemResult(int index, String status, LinkResponse link, String error, String detail) {\n\n    public static final String CREATED = \"created\";\n    public static final String FAILED = \"failed\";\n\n    static BulkItemResult created(int index, LinkResponse link) {\n        return new BulkItemResult(index, CREATED, link, null, null);\n    }\n\n    static BulkItemResult failed(int index, String error, String detail) {\n        return new BulkItemResult(index, FAILED, null, error, detail);\n    }\n}\n"
+      },
+      {
+        "op": "create",
+        "path": "src/main/java/com/agentic/shortener/link/BulkCreateResponse.java",
+        "content": "package com.agentic.shortener.link;\n\nimport java.util.List;\n\npublic record BulkCreateResponse(int created, int failed, List<BulkItemResult> results) {\n\n    static BulkCreateResponse of(List<BulkItemResult> results) {\n        int created = (int) results.stream().filter(r -> BulkItemResult.CREATED.equals(r.status())).count();\n        return new BulkCreateResponse(created, results.size() - created, List.copyOf(results));\n    }\n}\n"
+      },
+      {
+        "op": "create",
+        "path": "src/main/java/com/agentic/shortener/link/BulkLinkService.java",
+        "content": "package com.agentic.shortener.link;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\nimport org.springframework.stereotype.Service;\n\n/**\n * Creates links one by one through {@link LinkService}, so every item gets exactly the same\n * validation, alias rules and conflict handling as a single create. There is deliberately no\n * surrounding transaction: each item commits on its own and a failure affects only that item.\n */\n@Service\npublic class BulkLinkService {\n\n    private static final Logger log = LoggerFactory.getLogger(BulkLinkService.class);\n\n    private final LinkService links;\n\n    public BulkLinkService(LinkService links) {\n        this.links = links;\n    }\n\n    public BulkCreateResponse createAll(BulkCreateRequest request) {\n        List<BulkItemResult> results = new ArrayList<>(request.links().size());\n        for (int i = 0; i < request.links().size(); i++) {\n            results.add(createOne(i, request.links().get(i)));\n        }\n        BulkCreateResponse response = BulkCreateResponse.of(results);\n        log.info(\"bulk create finished: {} created, {} failed\", response.created(), response.failed());\n        return response;\n    }\n\n    private BulkItemResult createOne(int index, CreateLinkRequest item) {\n        if (item == null) {\n            return BulkItemResult.failed(index, \"invalid_request\", \"item is empty\");\n        }\n        try {\n            return BulkItemResult.created(index, links.create(item));\n        } catch (InvalidUrlException e) {\n            return BulkItemResult.failed(index, \"invalid_url\", e.getMessage());\n        } catch (AliasConflictException e) {\n            return BulkItemResult.failed(index, \"alias_conflict\", e.getMessage());\n        } catch (IllegalArgumentException e) {\n            return BulkItemResult.failed(index, \"invalid_request\", e.getMessage());\n        }\n    }\n}\n"
+      }
+    ],
+    "decisions": [
+      {
+        "decision": "Catch only the domain exceptions LinkService documents",
+        "rationale": "Unexpected failures (IllegalStateException when no code can be allocated) should still fail the request with 503 rather than be hidden as an item error.",
+        "alternatives": [
+          "catch RuntimeException per item"
+        ]
+      }
+    ]
+  },
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "latencyMillis": 0
+}

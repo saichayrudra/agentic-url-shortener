@@ -1,0 +1,106 @@
+{
+  "key": "design/1",
+  "agent": "architecture",
+  "provenance": "authored-offline",
+  "model": "none (authored offline, not produced by a model)",
+  "promptSha256": null,
+  "note": "Scenario B design, first proposal: adds a history table beyond the request. The scripted tech lead rejects it.",
+  "response": {
+    "riskLevel": "HIGH",
+    "apiChanges": [
+      "New PATCH /api/v1/links/{code} (admin key)",
+      "LinkResponse gains nullable updatedAt (additive)"
+    ],
+    "risks": [
+      {
+        "risk": "Redirects keep serving the old destination from the Caffeine 'links' cache for up to 10 minutes",
+        "mitigation": "LinkService.updateTarget must call LinkResolver.evict(code) after the change is committed; covered by AC2"
+      },
+      {
+        "risk": "An update could revive a deactivated link",
+        "mitigation": "Refuse updates of inactive links with 410"
+      },
+      {
+        "risk": "Open-redirect or SSRF through the new destination",
+        "mitigation": "Same UrlValidator as create"
+      }
+    ],
+    "summary": "Add PATCH /api/v1/links/{code}. Keep a full change history: new link_history table and LinkHistory entity written on every change, plus updated_at on links. Evict the redirect cache after the change.",
+    "dataChanges": [
+      "V3: CREATE TABLE link_history (id, link_id FK, old_url, new_url, changed_at)",
+      "V3: ALTER TABLE links ADD updated_at"
+    ],
+    "impact": {
+      "modules": [
+        "link"
+      ],
+      "apis": [
+        "PATCH /api/v1/links/{code}",
+        "GET /api/v1/links/{code} (adds updatedAt)"
+      ],
+      "dataFlows": [
+        "redirect cache (LinkResolver) must be evicted",
+        "new history writes on each update"
+      ],
+      "compatibility": "Additive API; new table and column."
+    },
+    "tasks": [
+      {
+        "id": "T1",
+        "approach": "V3 migration with link_history and updated_at; LinkHistory entity and repository; Link.changeTarget; LinkResponse.updatedAt.",
+        "files": [
+          {
+            "path": "src/main/resources/db/migration/V3__add_link_updated_at.sql",
+            "change": "create"
+          },
+          {
+            "path": "src/main/java/com/agentic/shortener/link/LinkHistory.java",
+            "change": "create"
+          },
+          {
+            "path": "src/main/java/com/agentic/shortener/link/LinkHistoryRepository.java",
+            "change": "create"
+          },
+          {
+            "path": "src/main/java/com/agentic/shortener/link/Link.java",
+            "change": "modify"
+          },
+          {
+            "path": "src/main/java/com/agentic/shortener/link/LinkResponse.java",
+            "change": "modify"
+          }
+        ]
+      },
+      {
+        "id": "T2",
+        "approach": "LinkService.updateTarget validates, refuses inactive links, writes history, saves, evicts. LinkController PATCH with AdminKeyGuard.",
+        "files": [
+          {
+            "path": "src/main/java/com/agentic/shortener/link/UpdateLinkRequest.java",
+            "change": "create"
+          },
+          {
+            "path": "src/main/java/com/agentic/shortener/link/LinkService.java",
+            "change": "modify"
+          },
+          {
+            "path": "src/main/java/com/agentic/shortener/link/LinkController.java",
+            "change": "modify"
+          }
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "decision": "Record full change history",
+        "rationale": "Support may want to know previous destinations.",
+        "alternatives": [
+          "updated_at only"
+        ]
+      }
+    ]
+  },
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "latencyMillis": 0
+}

@@ -1,0 +1,31 @@
+{
+  "key": "code_generation_T3/1",
+  "agent": "code-generation",
+  "provenance": "authored-offline",
+  "model": "none (authored offline, not produced by a model)",
+  "promptSha256": null,
+  "note": "Scenario C T3, added by the re-plan.",
+  "response": {
+    "summary": "Answer 410 for existing links to denylisted domains",
+    "edits": [
+      {
+        "op": "edit",
+        "path": "src/main/java/com/agentic/shortener/link/LinkService.java",
+        "find": "        if (!link.active()) {\n            throw new LinkGoneException(code, \"deactivated\");\n        }",
+        "replace": "        if (!link.active()) {\n            throw new LinkGoneException(code, \"deactivated\");\n        }\n        // Checked on every redirect, so adding a domain to the denylist also stops existing links.\n        if (denylist.match(link.targetUrl()).isPresent()) {\n            throw new LinkGoneException(code, \"blocked\");\n        }"
+      }
+    ],
+    "decisions": [
+      {
+        "decision": "Check on the redirect path rather than deactivating rows",
+        "rationale": "Reversible: removing a domain from the list restores the links; no data migration.",
+        "alternatives": [
+          "batch job deactivating matching links"
+        ]
+      }
+    ]
+  },
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "latencyMillis": 0
+}

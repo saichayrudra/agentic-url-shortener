@@ -7,4 +7,5 @@ data/
 .DS_Store
 # orchestrator run output (evidence that should be kept is copied to docs/runs/)
 orchestrator/runs/
+/runs/
 .orchestrator/

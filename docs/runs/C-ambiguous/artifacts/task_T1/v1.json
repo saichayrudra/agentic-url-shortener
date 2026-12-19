@@ -1,0 +1,25 @@
+{
+  "task" : {
+    "id" : "T1",
+    "title" : "Denylist configuration and domain matcher",
+    "dependsOn" : [ ],
+    "acceptanceCriteria" : [ "AC2" ],
+    "files" : [ "src/main/java/com/agentic/shortener/config/DenylistProperties.java", "src/main/java/com/agentic/shortener/link/DomainDenylist.java" ]
+  },
+  "design" : {
+    "id" : "T1",
+    "approach" : "@ConfigurationProperties(prefix=shortener.denylist) record DenylistProperties(List<String> domains), defaulting to empty. DomainDenylist @Component normalizes entries (lower case, strip '*.' and trailing dots), fails startup on entries without a dot, and match(url) compares the URI host for equality or a '.'+domain suffix.",
+    "files" : [ {
+      "path" : "src/main/java/com/agentic/shortener/config/DenylistProperties.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/DomainDenylist.java",
+      "change" : "create"
+    } ]
+  },
+  "acceptanceCriteria" : [ {
+    "id" : "AC2",
+    "text" : "A denylisted domain also blocks its subdomains, matching is case-insensitive and ignores a trailing dot, and lookalike domains (notevil.example when evil.example is listed) or the domain appearing only in the path are not blocked; malformed denylist entries fail at startup."
+  } ],
+  "constraints" : [ "No external calls and no new dependencies.", "The denylist is configuration (shortener.denylist.domains), empty by default, so existing deployments are unaffected.", "Error responses follow the existing problem+json format with a stable code." ]
+}

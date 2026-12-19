@@ -1,0 +1,18 @@
+{
+  "task" : "T1",
+  "summary" : "Bulk request/response records and BulkLinkService delegating each item to LinkService.create",
+  "files" : [ {
+    "path" : "src/main/java/com/agentic/shortener/link/BulkCreateRequest.java",
+    "op" : "create"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/BulkItemResult.java",
+    "op" : "create"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/BulkCreateResponse.java",
+    "op" : "create"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/BulkLinkService.java",
+    "op" : "create"
+  } ],
+  "editsHash" : "5f0b1ae044a1a057551c3b338bdd9669e6920dd97d1507a56e6ad53984f52d13"
+}

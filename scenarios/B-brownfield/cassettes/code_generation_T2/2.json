@@ -1,0 +1,49 @@
+{
+  "key": "code_generation_T2/2",
+  "agent": "code-generation",
+  "provenance": "authored-offline",
+  "model": "none (authored offline, not produced by a model)",
+  "promptSha256": null,
+  "note": "Scenario B T2, second attempt after route-back. The prompt carries the failing test as feedback; the engine rolled back attempt 1's commit first.",
+  "response": {
+    "summary": "Evict the redirect cache entry after the update is committed",
+    "edits": [
+      {
+        "op": "create",
+        "path": "src/main/java/com/agentic/shortener/link/UpdateLinkRequest.java",
+        "content": "package com.agentic.shortener.link;\n\nimport jakarta.validation.constraints.NotBlank;\n\n/** @param url the new destination, validated with the same rules as on create */\npublic record UpdateLinkRequest(@NotBlank String url) {\n}\n"
+      },
+      {
+        "op": "edit",
+        "path": "src/main/java/com/agentic/shortener/link/LinkService.java",
+        "find": "    @Transactional\n    public void deactivate(String code) {",
+        "replace": "    /**\n     * Re-points a link. Saved and committed first, then the redirect cache entry is evicted, so a\n     * concurrent redirect cannot put the old destination back into the cache after the eviction.\n     */\n    public LinkResponse updateTarget(String code, UpdateLinkRequest request) {\n        String url = urlValidator.validate(request.url());\n        Link link = repository.findByCode(code).orElseThrow(() -> new LinkNotFoundException(code));\n        if (!link.isActive()) {\n            throw new LinkGoneException(code, \"deactivated\");\n        }\n        Instant now = clock.instant();\n        link.changeTarget(url, now);\n        repository.saveAndFlush(link);\n        resolver.evict(code);\n        return toResponse(link, now);\n    }\n\n    @Transactional\n    public void deactivate(String code) {"
+      },
+      {
+        "op": "edit",
+        "path": "src/main/java/com/agentic/shortener/link/LinkController.java",
+        "find": "import org.springframework.web.bind.annotation.GetMapping;\n",
+        "replace": "import org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PatchMapping;\n"
+      },
+      {
+        "op": "edit",
+        "path": "src/main/java/com/agentic/shortener/link/LinkController.java",
+        "find": "    @DeleteMapping(\"/{code}\")",
+        "replace": "    @PatchMapping(\"/{code}\")\n    public LinkResponse updateTarget(@PathVariable String code, @Valid @RequestBody UpdateLinkRequest request,\n            @RequestHeader(name = AdminKeyGuard.HEADER, required = false) String adminKey) {\n        adminKeyGuard.require(adminKey);\n        return service.updateTarget(code, request);\n    }\n\n    @DeleteMapping(\"/{code}\")"
+      }
+    ],
+    "decisions": [
+      {
+        "decision": "Evict after saveAndFlush, outside a transaction",
+        "rationale": "The failing test showed the cached old destination being served. Evicting after commit also closes the race where a concurrent redirect re-caches the old row.",
+        "alternatives": [
+          "shorter cache TTL",
+          "@CachePut with the new value"
+        ]
+      }
+    ]
+  },
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "latencyMillis": 0
+}

@@ -1,0 +1,370 @@
+diff --git a/README.md b/README.md
+index bc1b7ac..e52fc25 100644
+--- a/README.md
++++ b/README.md
+@@ -15,6 +15,7 @@ SHORTENER_ADMIN_KEY=secret SHORTENER_BASE_URL=https://sho.rt mvn spring-boot:run
+ | Method | Path | Purpose | Success | Errors (`code`) |
+ |---|---|---|---|---|
+ | POST | `/api/v1/links` | Create a link (`url`, optional `alias`, `expiresAt`) | 201 + `Location` | 400 `invalid_url`, `invalid_request`; 409 `alias_conflict`; 429 `rate_limited` |
++| POST | `/api/v1/links/bulk` | Create 1 to 100 links; per-item results ([guide](docs/bulk-links.md)) | 200 | 400 `invalid_request` (batch size); 429 `rate_limited` |
+ | GET | `/api/v1/links/{code}` | Link details and status | 200 | 404 `not_found` |
+ | DELETE | `/api/v1/links/{code}` | Deactivate (needs `X-Admin-Key`) | 204 | 401 `unauthorized`; 404 `not_found` |
+ | GET | `/api/v1/links/{code}/stats?days=30` | Click analytics (needs `X-Admin-Key`) | 200 | 401, 404 |
+diff --git a/docs/bulk-links.md b/docs/bulk-links.md
+new file mode 100644
+index 0000000..097761f
+--- /dev/null
++++ b/docs/bulk-links.md
+@@ -0,0 +1,28 @@
++# Bulk link creation
++
++`POST /api/v1/links/bulk` creates up to 100 links in one call. Each item uses the same rules as
++`POST /api/v1/links`, and one bad item does not stop the others.
++
++```http
++POST /api/v1/links/bulk
++Content-Type: application/json
++
++{"links": [
++  {"url": "https://example.com/spring", "alias": "spring-26"},
++  {"url": "ftp://example.com/nope"}
++]}
++```
++
++```json
++{"created": 1, "failed": 1, "results": [
++  {"index": 0, "status": "created", "link": {"code": "spring-26", "shortUrl": "http://localhost:8080/spring-26", "...": "..."}},
++  {"index": 1, "status": "failed", "error": "invalid_url", "detail": "only http and https urls are allowed"}
++]}
++```
++
++- The response is `200` whenever the batch itself is valid; read each item's `status`.
++- Item errors use the single-create codes: `invalid_url`, `invalid_request`, `alias_conflict`.
++- Items are created in order. An alias repeated within a batch is created once and the later
++  items get `alias_conflict`.
++- An empty batch or more than 100 items is rejected with `400 invalid_request` and nothing is created.
++- Bulk requests share the per-client create rate limit with single creates (one token per request).
+diff --git a/src/main/java/com/agentic/shortener/link/BulkCreateRequest.java b/src/main/java/com/agentic/shortener/link/BulkCreateRequest.java
+new file mode 100644
+index 0000000..b1692b9
+--- /dev/null
++++ b/src/main/java/com/agentic/shortener/link/BulkCreateRequest.java
+@@ -0,0 +1,17 @@
++package com.agentic.shortener.link;
++
++import jakarta.validation.constraints.NotNull;
++import jakarta.validation.constraints.Size;
++import java.util.List;
++
++/**
++ * A batch of links to create. Items are not validated as a group: each one is checked on its
++ * own so one bad entry does not fail the batch. Only the batch size is validated up front.
++ */
++public record BulkCreateRequest(
++        @NotNull(message = "is required")
++        @Size(min = 1, max = BulkCreateRequest.MAX_ITEMS, message = "must contain between 1 and 100 items")
++        List<CreateLinkRequest> links) {
++
++    public static final int MAX_ITEMS = 100;
++}
+diff --git a/src/main/java/com/agentic/shortener/link/BulkCreateResponse.java b/src/main/java/com/agentic/shortener/link/BulkCreateResponse.java
+new file mode 100644
+index 0000000..0be5894
+--- /dev/null
++++ b/src/main/java/com/agentic/shortener/link/BulkCreateResponse.java
+@@ -0,0 +1,11 @@
++package com.agentic.shortener.link;
++
++import java.util.List;
++
++public record BulkCreateResponse(int created, int failed, List<BulkItemResult> results) {
++
++    static BulkCreateResponse of(List<BulkItemResult> results) {
++        int created = (int) results.stream().filter(r -> BulkItemResult.CREATED.equals(r.status())).count();
++        return new BulkCreateResponse(created, results.size() - created, List.copyOf(results));
++    }
++}
+diff --git a/src/main/java/com/agentic/shortener/link/BulkItemResult.java b/src/main/java/com/agentic/shortener/link/BulkItemResult.java
+new file mode 100644
+index 0000000..28b14a5
+--- /dev/null
++++ b/src/main/java/com/agentic/shortener/link/BulkItemResult.java
+@@ -0,0 +1,19 @@
++package com.agentic.shortener.link;
++
++import com.fasterxml.jackson.annotation.JsonInclude;
++
++/** Outcome of one batch item, reported at the same index as in the request. */
++@JsonInclude(JsonInclude.Include.NON_NULL)
++public record BulkItemResult(int index, String status, LinkResponse link, String error, String detail) {
++
++    public static final String CREATED = "created";
++    public static final String FAILED = "failed";
++
++    static BulkItemResult created(int index, LinkResponse link) {
++        return new BulkItemResult(index, CREATED, link, null, null);
++    }
++
++    static BulkItemResult failed(int index, String error, String detail) {
++        return new BulkItemResult(index, FAILED, null, error, detail);
++    }
++}
+diff --git a/src/main/java/com/agentic/shortener/link/BulkLinkController.java b/src/main/java/com/agentic/shortener/link/BulkLinkController.java
+new file mode 100644
+index 0000000..a267322
+--- /dev/null
++++ b/src/main/java/com/agentic/shortener/link/BulkLinkController.java
+@@ -0,0 +1,27 @@
++package com.agentic.shortener.link;
++
++import jakarta.validation.Valid;
++import org.springframework.web.bind.annotation.PostMapping;
++import org.springframework.web.bind.annotation.RequestBody;
++import org.springframework.web.bind.annotation.RequestMapping;
++import org.springframework.web.bind.annotation.RestController;
++
++/**
++ * POST /api/v1/links/bulk. Answers 200 with one result per item, because the request itself
++ * succeeded even when some items did not; callers read each item's status.
++ */
++@RestController
++@RequestMapping("/api/v1/links")
++public class BulkLinkController {
++
++    private final BulkLinkService service;
++
++    public BulkLinkController(BulkLinkService service) {
++        this.service = service;
++    }
++
++    @PostMapping("/bulk")
++    public BulkCreateResponse createAll(@Valid @RequestBody BulkCreateRequest request) {
++        return service.createAll(request);
++    }
++}
+diff --git a/src/main/java/com/agentic/shortener/link/BulkLinkService.java b/src/main/java/com/agentic/shortener/link/BulkLinkService.java
+new file mode 100644
+index 0000000..9bc5da7
+--- /dev/null
++++ b/src/main/java/com/agentic/shortener/link/BulkLinkService.java
+@@ -0,0 +1,49 @@
++package com.agentic.shortener.link;
++
++import java.util.ArrayList;
++import java.util.List;
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
++import org.springframework.stereotype.Service;
++
++/**
++ * Creates links one by one through {@link LinkService}, so every item gets exactly the same
++ * validation, alias rules and conflict handling as a single create. There is deliberately no
++ * surrounding transaction: each item commits on its own and a failure affects only that item.
++ */
++@Service
++public class BulkLinkService {
++
++    private static final Logger log = LoggerFactory.getLogger(BulkLinkService.class);
++
++    private final LinkService links;
++
++    public BulkLinkService(LinkService links) {
++        this.links = links;
++    }
++
++    public BulkCreateResponse createAll(BulkCreateRequest request) {
++        List<BulkItemResult> results = new ArrayList<>(request.links().size());
++        for (int i = 0; i < request.links().size(); i++) {
++            results.add(createOne(i, request.links().get(i)));
++        }
++        BulkCreateResponse response = BulkCreateResponse.of(results);
++        log.info("bulk create finished: {} created, {} failed", response.created(), response.failed());
++        return response;
++    }
++
++    private BulkItemResult createOne(int index, CreateLinkRequest item) {
++        if (item == null) {
++            return BulkItemResult.failed(index, "invalid_request", "item is empty");
++        }
++        try {
++            return BulkItemResult.created(index, links.create(item));
++        } catch (InvalidUrlException e) {
++            return BulkItemResult.failed(index, "invalid_url", e.getMessage());
++        } catch (AliasConflictException e) {
++            return BulkItemResult.failed(index, "alias_conflict", e.getMessage());
++        } catch (IllegalArgumentException e) {
++            return BulkItemResult.failed(index, "invalid_request", e.getMessage());
++        }
++    }
++}
+diff --git a/src/main/java/com/agentic/shortener/web/RateLimitFilter.java b/src/main/java/com/agentic/shortener/web/RateLimitFilter.java
+index c2608f1..f5ec1ca 100644
+--- a/src/main/java/com/agentic/shortener/web/RateLimitFilter.java
++++ b/src/main/java/com/agentic/shortener/web/RateLimitFilter.java
+@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServletRequest;
+ import jakarta.servlet.http.HttpServletResponse;
+ import java.io.IOException;
+ import java.time.Clock;
++import java.util.Set;
+ import org.springframework.http.HttpHeaders;
+ import org.springframework.http.HttpStatus;
+ import org.springframework.http.MediaType;
+@@ -30,9 +31,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
+         this.rejected = meters.counter("shortener.ratelimit.rejected");
+     }
+ 
++    /** Every endpoint that creates links shares one budget per client. */
++    private static final Set<String> CREATE_PATHS = Set.of("/api/v1/links", "/api/v1/links/bulk");
++
+     @Override
+     protected boolean shouldNotFilter(HttpServletRequest request) {
+-        return !enabled || !"POST".equals(request.getMethod()) || !"/api/v1/links".equals(request.getRequestURI());
++        return !enabled || !"POST".equals(request.getMethod()) || !CREATE_PATHS.contains(request.getRequestURI());
+     }
+ 
+     @Override
+diff --git a/src/test/java/com/agentic/shortener/link/BulkLinkApiIntegrationTest.java b/src/test/java/com/agentic/shortener/link/BulkLinkApiIntegrationTest.java
+new file mode 100644
+index 0000000..4e3669b
+--- /dev/null
++++ b/src/test/java/com/agentic/shortener/link/BulkLinkApiIntegrationTest.java
+@@ -0,0 +1,94 @@
++package com.agentic.shortener.link;
++
++import static org.hamcrest.Matchers.endsWith;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
++
++import com.agentic.shortener.support.TestClockConfig;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
++import org.springframework.context.annotation.Import;
++import org.springframework.http.MediaType;
++import org.springframework.test.context.ActiveProfiles;
++import org.springframework.test.web.servlet.MockMvc;
++import org.springframework.test.web.servlet.ResultActions;
++
++@SpringBootTest
++@AutoConfigureMockMvc
++@ActiveProfiles("test")
++@Import(TestClockConfig.class)
++class BulkLinkApiIntegrationTest {
++
++    @Autowired
++    MockMvc mvc;
++
++    private ResultActions bulk(String body) throws Exception {
++        return mvc.perform(post("/api/v1/links/bulk").contentType(MediaType.APPLICATION_JSON).content(body));
++    }
++
++    @Test
++    void createsEveryValidItemAndReportsResultsInRequestOrder() throws Exception {
++        bulk("""
++                {"links":[
++                  {"url":"https://example.com/a"},
++                  {"url":"https://example.com/b","alias":"bulk-b"}
++                ]}""")
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.created").value(2))
++                .andExpect(jsonPath("$.failed").value(0))
++                .andExpect(jsonPath("$.results[0].index").value(0))
++                .andExpect(jsonPath("$.results[0].status").value("created"))
++                .andExpect(jsonPath("$.results[0].link.url").value("https://example.com/a"))
++                .andExpect(jsonPath("$.results[1].index").value(1))
++                .andExpect(jsonPath("$.results[1].link.code").value("bulk-b"))
++                .andExpect(jsonPath("$.results[1].link.shortUrl").value(endsWith("/bulk-b")));
++
++        mvc.perform(get("/bulk-b"))
++                .andExpect(status().isFound())
++                .andExpect(header().string("Location", "https://example.com/b"));
++    }
++
++    @Test
++    void invalidItemsFailIndividuallyWithoutFailingTheBatch() throws Exception {
++        bulk("""
++                {"links":[
++                  {"url":"ftp://example.com/file"},
++                  {"url":"https://example.com/ok","alias":"bulk-dup"},
++                  {"url":"https://example.com/again","alias":"bulk-dup"},
++                  {"url":"https://example.com/x","alias":"api"},
++                  {"url":"https://example.com/fine"}
++                ]}""")
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.created").value(2))
++                .andExpect(jsonPath("$.failed").value(3))
++                .andExpect(jsonPath("$.results[0].status").value("failed"))
++                .andExpect(jsonPath("$.results[0].error").value("invalid_url"))
++                .andExpect(jsonPath("$.results[1].status").value("created"))
++                .andExpect(jsonPath("$.results[2].error").value("alias_conflict"))
++                .andExpect(jsonPath("$.results[3].error").value("invalid_request"))
++                .andExpect(jsonPath("$.results[4].status").value("created"));
++    }
++
++    @Test
++    void emptyOrOversizedBatchIsRejectedAndCreatesNothing() throws Exception {
++        bulk("{\"links\":[]}")
++                .andExpect(status().isBadRequest())
++                .andExpect(jsonPath("$.code").value("invalid_request"));
++
++        StringBuilder body = new StringBuilder("{\"links\":[");
++        for (int i = 0; i < 101; i++) {
++            body.append(i == 0 ? "" : ",").append("{\"url\":\"https://example.com/n").append(i)
++                    .append("\",\"alias\":\"oversize-").append(i).append("\"}");
++        }
++        bulk(body.append("]}").toString())
++                .andExpect(status().isBadRequest())
++                .andExpect(jsonPath("$.code").value("invalid_request"));
++
++        mvc.perform(get("/oversize-0")).andExpect(status().isNotFound());
++    }
++}
+diff --git a/src/test/java/com/agentic/shortener/web/BulkRateLimitIntegrationTest.java b/src/test/java/com/agentic/shortener/web/BulkRateLimitIntegrationTest.java
+new file mode 100644
+index 0000000..2beaadd
+--- /dev/null
++++ b/src/test/java/com/agentic/shortener/web/BulkRateLimitIntegrationTest.java
+@@ -0,0 +1,39 @@
++package com.agentic.shortener.web;
++
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
++
++import com.agentic.shortener.support.TestClockConfig;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
++import org.springframework.context.annotation.Import;
++import org.springframework.http.MediaType;
++import org.springframework.test.context.ActiveProfiles;
++import org.springframework.test.web.servlet.MockMvc;
++
++@SpringBootTest(properties = {"shortener.rate-limit.capacity=2", "shortener.rate-limit.refill-per-minute=1"})
++@AutoConfigureMockMvc
++@ActiveProfiles("test")
++@Import(TestClockConfig.class)
++class BulkRateLimitIntegrationTest {
++
++    @Autowired
++    MockMvc mvc;
++
++    @Test
++    void bulkAndSingleCreatesShareOneRateLimit() throws Exception {
++        mvc.perform(post("/api/v1/links").contentType(MediaType.APPLICATION_JSON)
++                        .content("{\"url\":\"https://example.com/single\"}"))
++                .andExpect(status().isCreated());
++        mvc.perform(post("/api/v1/links/bulk").contentType(MediaType.APPLICATION_JSON)
++                        .content("{\"links\":[{\"url\":\"https://example.com/b1\"}]}"))
++                .andExpect(status().isOk());
++        mvc.perform(post("/api/v1/links/bulk").contentType(MediaType.APPLICATION_JSON)
++                        .content("{\"links\":[{\"url\":\"https://example.com/b2\"}]}"))
++                .andExpect(status().isTooManyRequests())
++                .andExpect(jsonPath("$.code").value("rate_limited"));
++    }
++}

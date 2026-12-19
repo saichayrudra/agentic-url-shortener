@@ -1,0 +1,18 @@
+{
+  "task" : "T2",
+  "summary" : "PATCH /api/v1/links/{code} and LinkService.updateTarget",
+  "files" : [ {
+    "path" : "src/main/java/com/agentic/shortener/link/UpdateLinkRequest.java",
+    "op" : "create"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkService.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkController.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkController.java",
+    "op" : "edit"
+  } ],
+  "editsHash" : "c652791e14aa76115e902eacfbdd1c1e55343865103df9c0a47cecf4bd801d0a"
+}

@@ -1,0 +1,55 @@
+{
+  "result" : {
+    "artifacts" : {
+      "release_report" : {
+        "recommendation" : "GO",
+        "workspaceHead" : "1e9f96be275ae9c6b5e8fcbc2f7a934b4a338d1f",
+        "diffStat" : "README.md                                          |  1 +\n docs/bulk-links.md                                 | 28 +++++++\n .../agentic/shortener/link/BulkCreateRequest.java  | 17 ++++\n .../agentic/shortener/link/BulkCreateResponse.java | 11 +++\n .../com/agentic/shortener/link/BulkItemResult.java | 19 +++++\n .../agentic/shortener/link/BulkLinkController.java | 27 +++++++\n .../agentic/shortener/link/BulkLinkService.java    | 49 +++++++++++\n .../com/agentic/shortener/web/RateLimitFilter.java |  6 +-\n .../shortener/link/BulkLinkApiIntegrationTest.java | 94 ++++++++++++++++++++++\n .../web/BulkRateLimitIntegrationTest.java          | 39 +++++++++\n 10 files changed, 290 insertions(+), 1 deletion(-)",
+        "checks" : [ {
+          "id" : "all-stages-succeeded",
+          "passed" : true,
+          "detail" : "every stage before release succeeded"
+        }, {
+          "id" : "tests-green",
+          "passed" : true,
+          "detail" : "57 tests run, 0 failures"
+        }, {
+          "id" : "tested-code-is-released-code",
+          "passed" : true,
+          "detail" : "only documentation changed after the tested commit"
+        }, {
+          "id" : "review-approved",
+          "passed" : true,
+          "detail" : "review verdict APPROVE"
+        }, {
+          "id" : "no-pending-approvals",
+          "passed" : true,
+          "detail" : "no approvals waiting"
+        }, {
+          "id" : "approvals-current",
+          "passed" : true,
+          "detail" : "every high-impact change was approved as applied"
+        }, {
+          "id" : "audit-chain-valid",
+          "passed" : true,
+          "detail" : "92 events, chain intact"
+        }, {
+          "id" : "docs-not-degraded",
+          "passed" : true,
+          "detail" : "docs written"
+        } ]
+      }
+    },
+    "edits" : [ ],
+    "decisions" : [ ],
+    "declaredRisk" : "LOW",
+    "degraded" : false,
+    "summary" : "GO (8 checks)"
+  },
+  "inputs" : {
+    "review" : "a0412a807d1e720c98268c12dac429c37880fa15fe881e43f2847bfb55f37a9e",
+    "docs_changes" : "f366709212b2c187cdd49c1d9cbbdef09c3335b2892d787bd7c6fb017c231030",
+    "test_report" : "cf8141fb6396e18c9f23af831b669bd1119297fa322aaf2180cc0ce92da6f02e"
+  },
+  "risk" : "LOW"
+}

@@ -1,0 +1,70 @@
+{
+  "riskLevel" : "HIGH",
+  "apiChanges" : [ "New PATCH /api/v1/links/{code} (admin key)", "LinkResponse gains nullable updatedAt (additive)" ],
+  "risks" : [ {
+    "risk" : "Redirects keep serving the old destination from the Caffeine 'links' cache for up to 10 minutes",
+    "mitigation" : "LinkService.updateTarget must call LinkResolver.evict(code) after the change is committed; covered by AC2"
+  }, {
+    "risk" : "An update could revive a deactivated link",
+    "mitigation" : "Refuse updates of inactive links with 410"
+  }, {
+    "risk" : "Open-redirect or SSRF through the new destination",
+    "mitigation" : "Same UrlValidator as create"
+  } ],
+  "summary" : "Minimal change as directed by the reviewer: add nullable links.updated_at (V3), Link.changeTarget(url, now), LinkResponse.updatedAt, and PATCH /api/v1/links/{code}. LinkService.updateTarget validates with UrlValidator, refuses inactive links (410), saves and commits, then evicts the code from the redirect cache.",
+  "dataChanges" : [ "V3__add_link_updated_at.sql: ALTER TABLE links ADD COLUMN updated_at TIMESTAMP WITH TIME ZONE (nullable, no backfill)" ],
+  "impact" : {
+    "modules" : [ "link", "redirect (through LinkResolver cache)" ],
+    "apis" : [ "PATCH /api/v1/links/{code} (new)", "GET /api/v1/links/{code}, POST /api/v1/links: response gains updatedAt" ],
+    "dataFlows" : [ "RedirectController -> LinkService.resolveForRedirect -> LinkResolver (@Cacheable 'links'): the entry for the code must be evicted on update", "Click recording is unaffected (keyed by link id, which does not change)" ],
+    "compatibility" : "Additive. Existing rows get updated_at = NULL. Clients ignoring unknown JSON fields are unaffected.",
+    "computedCallers" : [ {
+      "file" : "src/main/java/com/agentic/shortener/analytics/AnalyticsService.java",
+      "kind" : "main",
+      "uses" : [ "Link" ]
+    }, {
+      "file" : "src/main/java/com/agentic/shortener/link/LinkRepository.java",
+      "kind" : "main",
+      "uses" : [ "Link" ]
+    }, {
+      "file" : "src/main/java/com/agentic/shortener/link/LinkResolver.java",
+      "kind" : "main",
+      "uses" : [ "Link" ]
+    }, {
+      "file" : "src/main/java/com/agentic/shortener/link/ResolvedLink.java",
+      "kind" : "main",
+      "uses" : [ "Link" ]
+    }, {
+      "file" : "src/main/java/com/agentic/shortener/redirect/RedirectController.java",
+      "kind" : "main",
+      "uses" : [ "LinkService" ]
+    } ]
+  },
+  "tasks" : [ {
+    "id" : "T1",
+    "approach" : "V3 migration; Link gets updatedAt column, getter and changeTarget(String, Instant); LinkResponse adds updatedAt between expiresAt and status.",
+    "files" : [ {
+      "path" : "src/main/resources/db/migration/V3__add_link_updated_at.sql",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+      "change" : "modify"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/LinkResponse.java",
+      "change" : "modify"
+    } ]
+  }, {
+    "id" : "T2",
+    "approach" : "UpdateLinkRequest(@NotBlank url). LinkService.updateTarget(code, request): validate, find or 404, inactive -> LinkGoneException, changeTarget, saveAndFlush, then LinkResolver.evict(code). No method-level transaction so the eviction happens after the commit. LinkController @PatchMapping(\"/{code}\") guarded by AdminKeyGuard.",
+    "files" : [ {
+      "path" : "src/main/java/com/agentic/shortener/link/UpdateLinkRequest.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/LinkService.java",
+      "change" : "modify"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/LinkController.java",
+      "change" : "modify"
+    } ]
+  } ]
+}

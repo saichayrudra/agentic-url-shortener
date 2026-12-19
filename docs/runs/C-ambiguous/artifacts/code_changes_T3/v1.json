@@ -1,0 +1,9 @@
+{
+  "task" : "T3",
+  "summary" : "Answer 410 for existing links to denylisted domains",
+  "files" : [ {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkService.java",
+    "op" : "edit"
+  } ],
+  "editsHash" : "0858b8a14892acf3ab010e3544fae41d11364d10bd418ca775a7316c25877152"
+}

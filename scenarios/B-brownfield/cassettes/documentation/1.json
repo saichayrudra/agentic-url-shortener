@@ -1,0 +1,28 @@
+{
+  "key": "documentation/1",
+  "agent": "documentation",
+  "provenance": "authored-offline",
+  "model": "none (authored offline, not produced by a model)",
+  "promptSha256": null,
+  "note": "Scenario B documentation.",
+  "response": {
+    "summary": "README: PATCH endpoint, updatedAt field and the eviction rule for updates",
+    "edits": [
+      {
+        "op": "edit",
+        "path": "README.md",
+        "find": "| DELETE | `/api/v1/links/{code}` | Deactivate (needs `X-Admin-Key`) | 204 | 401 `unauthorized`; 404 `not_found` |\n",
+        "replace": "| PATCH | `/api/v1/links/{code}` | Change the destination (`url`; needs `X-Admin-Key`) | 200 with `updatedAt` | 400 `invalid_url`; 401; 404; 410 `gone` (deactivated) |\n| DELETE | `/api/v1/links/{code}` | Deactivate (needs `X-Admin-Key`) | 204 | 401 `unauthorized`; 404 `not_found` |\n"
+      },
+      {
+        "op": "edit",
+        "path": "README.md",
+        "find": "- Redirects read through a Caffeine cache (`LinkResolver`). Any write that changes what a\n  code resolves to must evict that code.\n",
+        "replace": "- Redirects read through a Caffeine cache (`LinkResolver`). Any write that changes what a\n  code resolves to must evict that code.\n  `PATCH /api/v1/links/{code}` evicts after the update is committed, so a concurrent redirect\n  cannot re-cache the old destination.\n- `updatedAt` is `null` until a link's destination is first changed (column added in `V3`).\n"
+      }
+    ]
+  },
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "latencyMillis": 0
+}
