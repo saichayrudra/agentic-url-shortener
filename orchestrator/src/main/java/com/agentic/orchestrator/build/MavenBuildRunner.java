@@ -71,16 +71,30 @@ public class MavenBuildRunner implements BuildRunner {
         for (String line : output.split("\\R")) {
             Matcher m = COMPILE_ERROR.matcher(line.strip());
             if (m.matches()) {
-                String path = m.group(1);
-                Path abs = Path.of(path);
-                String rel = abs.startsWith(workspace.toAbsolutePath()) ? workspace.toAbsolutePath().relativize(abs).toString() : path;
-                String entry = rel.replace('\\', '/') + ":" + m.group(2) + ": " + m.group(3);
+                String rel = relativeTo(m.group(1), workspace.toAbsolutePath().normalize().toString());
+                String entry = rel + ":" + m.group(2) + ": " + m.group(3);
                 if (!compileErrors.contains(entry)) {
                     compileErrors.add(entry);
                 }
             }
         }
         return compileErrors;
+    }
+
+    /**
+     * Makes a compiler-reported path relative to the workspace root, using '/' separators. Works on
+     * strings, not {@link Path}, so the result does not depend on the OS the engine runs on: Maven on
+     * Windows reports {@code C:\\ws\\src\\...}, on Unix {@code /ws/src/...}. Drive letters compare
+     * case-insensitively. Paths outside the workspace are returned whole, with '/' separators.
+     */
+    static String relativeTo(String path, String workspaceRoot) {
+        String p = path.replace('\\', '/');
+        String root = workspaceRoot.replace('\\', '/');
+        if (!root.endsWith("/")) {
+            root = root + "/";
+        }
+        boolean windowsStyle = root.length() > 1 && root.charAt(1) == ':';
+        return p.regionMatches(windowsStyle, 0, root, 0, root.length()) ? p.substring(root.length()) : p;
     }
 
     /**

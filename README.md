@@ -25,7 +25,7 @@ or step by step:
 
 ```bash
 (cd url-shortener && mvn test && mvn spring-boot:run -Dspring-boot.run.profiles=local)   # the service on :8080
-(cd orchestrator && mvn package)                               # engine + 60 tests
+(cd orchestrator && mvn package)                               # engine + 62 tests
 java -jar orchestrator/target/orchestrator.jar run --scenario scenarios/B-brownfield
 java -jar orchestrator/target/orchestrator.jar run --scenario scenarios/C-ambiguous --decisions manual
 ```

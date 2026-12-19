@@ -45,15 +45,35 @@ class MavenBuildRunnerTest {
     }
 
     @Test
-    void compileErrorsAreParsedForUnixAndWindowsPaths() {
-        String out = """
-                [ERROR] /work/ws/src/main/java/a/B.java:[12,5] cannot find symbol
-                [ERROR] C:\\work\\ws\\src\\main\\java\\a\\C.java:[3,1] ';' expected
-                [INFO] unrelated
-                """;
-        assertThat(MavenBuildRunner.parseCompileErrors(out, Path.of("/work/ws")))
-                .containsExactly("src/main/java/a/B.java:12: cannot find symbol",
-                        "C:/work/ws/src/main/java/a/C.java:3: ';' expected");
+    void compileErrorsInsideTheWorkspaceBecomeRelativeOnThisOs() {
+        // Paths as Maven prints them on whatever OS runs this test (backslashes on Windows).
+        String inside = ws.toAbsolutePath().resolve("src/main/java/a/B.java").toString();
+        String out = "[ERROR] " + inside + ":[12,5] cannot find symbol\n"
+                + "[ERROR] " + inside + ":[12,5] cannot find symbol\n" // duplicates are dropped
+                + "[INFO] unrelated\n";
+        assertThat(MavenBuildRunner.parseCompileErrors(out, ws))
+                .containsExactly("src/main/java/a/B.java:12: cannot find symbol");
+    }
+
+    @Test
+    void compilerPathsAreRelativisedTheSameWayForUnixAndWindowsRoots() {
+        assertThat(MavenBuildRunner.relativeTo("/work/ws/src/main/java/a/B.java", "/work/ws"))
+                .isEqualTo("src/main/java/a/B.java");
+        assertThat(MavenBuildRunner.relativeTo("C:\\work\\ws\\src\\main\\java\\a\\C.java", "C:\\work\\ws"))
+                .isEqualTo("src/main/java/a/C.java");
+        assertThat(MavenBuildRunner.relativeTo("c:\\work\\ws\\src\\a\\C.java", "C:\\work\\ws\\"))
+                .isEqualTo("src/a/C.java"); // drive letter case differs
+        assertThat(MavenBuildRunner.relativeTo("/work/wsx/src/B.java", "/work/ws"))
+                .isEqualTo("/work/wsx/src/B.java"); // a sibling directory is not inside
+        assertThat(MavenBuildRunner.relativeTo("D:\\other\\C.java", "C:\\work\\ws"))
+                .isEqualTo("D:/other/C.java");
+    }
+
+    @Test
+    void windowsStyleCompilerLinesAreRecognised() {
+        String out = "[ERROR] C:\\work\\ws\\src\\main\\java\\a\\C.java:[3,1] ';' expected";
+        assertThat(MavenBuildRunner.parseCompileErrors(out, ws)).hasSize(1);
+        assertThat(MavenBuildRunner.parseCompileErrors(out, ws).get(0)).endsWith("src/main/java/a/C.java:3: ';' expected");
     }
 
     @Test

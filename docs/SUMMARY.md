@@ -27,7 +27,7 @@
 | Claim | Evidence |
 |---|---|
 | The service meets its contract | 55 tests pass (`mvn test` in `url-shortener/`) |
-| The engine's mechanisms work, including failure paths | 60 unit and engine tests pass (`mvn package` in `orchestrator/`) |
+| The engine's mechanisms work, including failure paths | 62 unit and engine tests pass (`mvn package` in `orchestrator/`) |
 | The whole system works end to end | 5 scenario runs pass as assertions (`mvn test -Pscenarios`) |
 | A: requirement to released feature | [run](runs/A-greenfield/report.md): 2 dependent tasks, 59 tests green, GO |
 | B: brownfield change with governance and recovery | [run](runs/B-brownfield/report.md): design rejected then revised, migration approved, real regression caught, route-back with rollback, 58 tests green, MTTR 12.5 s |

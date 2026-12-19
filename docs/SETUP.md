@@ -44,7 +44,7 @@ configuration: [`url-shortener/README.md`](../url-shortener/README.md).
 
 ```bash
 cd orchestrator
-mvn package                      # 60 unit and engine tests, builds target/orchestrator.jar
+mvn package                      # 62 unit and engine tests, builds target/orchestrator.jar
 mvn test -Pscenarios             # 5 end-to-end scenario runs with real Maven builds (~2 min)
 cd ..
 ```
@@ -127,4 +127,4 @@ to handle.
 ## CI
 
 `.github/workflows/ci.yml` runs the shortener tests, the orchestrator unit tests, and the
-end-to-end scenarios on every push and pull request.
+end-to-end scenarios on every push and pull request, on Ubuntu and on Windows.

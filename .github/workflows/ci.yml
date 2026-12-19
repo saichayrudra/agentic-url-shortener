@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   build:
+    name: build (ubuntu)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -28,3 +29,24 @@ jobs:
         run: |
           java -jar orchestrator/target/orchestrator.jar validate-graph
           for run in docs/runs/*/; do java -jar orchestrator/target/orchestrator.jar verify "$run"; done
+
+  # The live recording script is meant to run on a Windows laptop, so the same build, unit tests
+  # and end-to-end scenarios (real Maven builds in git workspaces) also run on Windows.
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: URL shortener tests
+        run: mvn -B -f url-shortener/pom.xml test
+      - name: Orchestrator unit and engine tests
+        run: mvn -B -f orchestrator/pom.xml package
+      - name: End-to-end scenarios
+        run: mvn -B -f orchestrator/pom.xml test -Pscenarios
+      - name: Validate graph
+        run: java -jar orchestrator/target/orchestrator.jar validate-graph
