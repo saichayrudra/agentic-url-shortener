@@ -28,7 +28,9 @@ jobs:
       - name: Validate graph and committed evidence
         run: |
           java -jar orchestrator/target/orchestrator.jar validate-graph
-          for run in docs/runs/*/; do java -jar orchestrator/target/orchestrator.jar verify "$run"; done
+          for log in docs/runs/*/audit.jsonl docs/runs/live/*/audit.jsonl; do
+            java -jar orchestrator/target/orchestrator.jar verify "$(dirname "$log")"
+          done
 
   # The live recording script is meant to run on a Windows laptop, so the same build, unit tests
   # and end-to-end scenarios (real Maven builds in git workspaces) also run on Windows.

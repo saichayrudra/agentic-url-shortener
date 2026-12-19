@@ -1,0 +1,99 @@
+{
+  "key" : "requirement_analysis/1",
+  "agent" : "requirement-analysis",
+  "provenance" : "recorded-live",
+  "model" : "claude-opus-5-5",
+  "promptSha256" : "cddb5c071c29b3116acdcbbc1102998f8418bb6edad9dd5f83793674abcde1d4",
+  "response" : {
+    "title" : "Bulk creation of short links (up to 100 per request) with per-item results",
+    "summary" : "Add an API operation that creates up to 100 short links in one HTTP call. Each item is validated and created independently, using the same rules as single-link creation. This includes custom aliases, URL validation and blocklists. If one item is invalid, the other items are still created, and the response reports the outcome and failure reason for each item by its position in the request. The operation must not let a caller get around the existing abuse protections. In particular, every link created in a batch counts against the same creation limits as single-link creation. One blocking question remains: what should happen when a batch is larger than the caller's remaining rate-limit quota?",
+    "changeType" : "brownfield-enhancement",
+    "functional" : [ "F1: Provide a new endpoint, POST /api/links/batch, that accepts a JSON body {\"items\": [ ... ]}. Each item has the same shape and optional fields as the request body of the existing single-link creation endpoint (target URL, optional custom alias, and any other optional fields the single endpoint supports).", "F2: A batch must contain between 1 and 100 items, inclusive. If the body is malformed, `items` is missing or not an array, the array is empty, or it has more than 100 items, reject the whole request with HTTP 400 and create no links.", "F3: Validate each item independently, using the same validation and abuse checks as single-link creation (URL format and scheme, length limits, blocked domains or URLs, and any other existing checks). A failing item does not stop other items from being processed.", "F4: Create each valid item independently. A storage or processing failure on one item must not roll back or block the creation of other items.", "F5: Process custom aliases exactly as single-link creation does: same format rules, same reserved words, same conflict rules for aliases that already exist. If two or more items in the same batch request the same alias, the item with the lowest index is processed normally. Each later item with that alias fails with the same error code the single endpoint returns for an alias that is already taken.", "F6: Return a results array with exactly one entry per request item, in the same order. Each entry contains `index` (0-based position in the request), `status` (\"created\" or \"failed\"), and either the created link's data in the same representation the single endpoint returns (short code and short URL included) or an `error` object with `code` and `message`.", "F7: For any item that fails, use the same error code and an equivalent message to what the single-link endpoint would return for the same input, so clients can map failures the same way.", "F8: Count every link created through the batch endpoint against the caller's existing link-creation rate limit or quota, one unit per created link, in the same window and with the same caller identification as single-link creation. A batch request must never let a caller create more links in a window than they could by making separate single-link calls.", "F9: Apply the existing authentication and authorization requirements of single-link creation, unchanged, to the batch endpoint." ],
+    "nonFunctional" : [ "NF1: A batch of 100 valid items with no custom aliases completes in under 5 seconds at p95 on the standard test environment. This is a target to confirm; see the assumptions.", "NF2: Reject request bodies larger than a configured maximum (default 1 MB) with HTTP 413 or 400 before any item is processed.", "NF3: Keep the batch size limit (100) in configuration, with 100 as the default. The value enforced at runtime must be the configured value.", "NF4: Reuse the existing single-link validation, abuse-check and creation logic rather than copying it, so the two paths cannot drift apart.", "NF5: Log each batch request with caller identity, item count, created count and failed count. Do not log full target URLs at INFO level beyond what single-link creation already logs.", "NF6: Document the endpoint in the existing OpenAPI specification, including the per-item result schema and error codes." ],
+    "acceptanceCriteria" : [ {
+      "id" : "AC1",
+      "text" : "Send POST /api/links/batch with 3 valid items that have no aliases. The response is HTTP 200 with a `results` array of length 3, where results[i].index == i and every status is \"created\". Each entry has a distinct short code. Exactly 3 new link rows exist in the database, with the submitted target URLs, and each short code resolves through the existing redirect endpoint to its target URL."
+    }, {
+      "id" : "AC2",
+      "text" : "Send POST /api/links/batch with 5 items where items 1 and 3 have invalid target URLs (for example, `not-a-url` and an `ftp://` URL if the single endpoint rejects that scheme). The response is HTTP 200. Results 0, 2 and 4 have status \"created\". Results 1 and 3 have status \"failed\" with `error.code` equal to the code the single-link endpoint returns for the same input. Exactly 3 new link rows exist in the database, and none of them has the invalid URLs."
+    }, {
+      "id" : "AC3",
+      "text" : "Send a batch with exactly 100 valid items. It returns HTTP 200 with 100 results, all \"created\", and 100 new rows in the database."
+    }, {
+      "id" : "AC4",
+      "text" : "Send a batch with 101 items. It returns HTTP 400 with an error indicating the batch size limit, and the link table row count is unchanged."
+    }, {
+      "id" : "AC5",
+      "text" : "Send each of the following. Each returns HTTP 400, and the link table row count is unchanged: a body with an empty `items` array, a body without an `items` field, and a body that is not valid JSON."
+    }, {
+      "id" : "AC6",
+      "text" : "Send a batch item with a custom alias that is valid and free. The result has status \"created\" with that alias as its short code, and the redirect endpoint resolves the alias to the item's target URL."
+    }, {
+      "id" : "AC7",
+      "text" : "Send a batch item whose custom alias already exists in the database. The item fails with the same `error.code` that POST of the same payload to the single-link endpoint returns. The existing link's target URL is unchanged in the database, and the other items in the batch are created."
+    }, {
+      "id" : "AC8",
+      "text" : "Send a batch item whose alias breaks the alias format rules or is a reserved word. The item fails with the same `error.code` the single-link endpoint returns for that alias, and no row is created for it."
+    }, {
+      "id" : "AC9",
+      "text" : "Send a batch where items 0 and 2 request the same free alias. Item 0 is \"created\" with that alias. Item 2 fails with the alias-already-taken error code. Exactly one row with that alias exists in the database."
+    }, {
+      "id" : "AC10",
+      "text" : "Send a batch item whose target URL is on the existing blocklist (or fails any other existing abuse check). The item fails with the same `error.code` as the single-link endpoint for that URL, no row is created for it, and the other valid items in the batch are created."
+    }, {
+      "id" : "AC11",
+      "text" : "Configure the link-creation rate limit for a caller to N links per window. Within one window, single-link and batch calls together never create more than N links for that caller, as checked by counting that caller's rows in the database. This holds for any mix of single and batch calls."
+    }, {
+      "id" : "AC12",
+      "text" : "Call the batch endpoint without the credentials required by the single-link endpoint. It returns the same HTTP status (for example, 401 or 403) as the single-link endpoint does for the same missing or invalid credentials, and no links are created."
+    }, {
+      "id" : "AC13",
+      "text" : "Send a batch of 3 items where creating item 1 fails at the persistence layer (simulated in a test, for example with a unique-constraint violation injected for that item). Items 0 and 2 are present in the database. Item 1 is reported as \"failed\" with an error code, and the response is still HTTP 200 with 3 results."
+    }, {
+      "id" : "AC14",
+      "text" : "Send a request body larger than the configured maximum body size. It is rejected with HTTP 413 (or 400), and no links are created."
+    } ],
+    "assumptions" : [ "A1: The service already has a single-link creation endpoint (assumed to be POST /api/links). That endpoint defines the item schema, validation rules, alias rules, abuse checks, error codes, authentication and rate limiting that the batch endpoint reuses. If the actual path differs, the batch path becomes `<single-path>/batch`.", "A2: Creating the same target URL twice in a batch behaves the same way as two separate single-link calls, whether that means two distinct links or deduplication. The batch endpoint introduces no new deduplication.", "A3: The response status is HTTP 200 whenever the request itself is well-formed, even if some or all items fail. Per-item outcomes are carried in the body. 207 Multi-Status is not used.", "A4: Items are processed sequentially in index order. This makes alias conflicts within a batch deterministic (the lowest index wins).", "A5: Each item is persisted in its own transaction. There is no all-or-nothing mode.", "A6: Whatever per-caller identity the existing rate limiter uses (API key, user, or IP) is also used for batch calls.", "A7: The p95 latency target in NF1 is a proposed default because the request states no performance requirement. It can be adjusted without changing the design." ],
+    "outOfScope" : [ "Uploading spreadsheet or CSV files directly. The API accepts JSON only, and the client converts its sheet.", "An all-or-nothing (atomic) batch mode.", "Asynchronous or background batch jobs with status polling.", "Idempotency keys or safe retry of a whole batch after a timeout.", "Bulk update, bulk delete or bulk read of existing links.", "Changes to the existing single-link endpoint's validation, alias rules, abuse checks or rate-limit values.", "Campaign grouping, tagging or analytics for links created in a batch, unless the single endpoint already supports such fields.", "Any UI for bulk creation." ],
+    "openQuestions" : [ {
+      "id" : "Q1",
+      "question" : "Each created link counts as one unit against the caller's existing creation rate limit. What should happen when a batch has more valid items than the caller's remaining quota in the current window?",
+      "blocking" : true,
+      "options" : [ "Reject the whole batch up front with HTTP 429 (same Retry-After semantics as the single endpoint) and create nothing, if the item count is larger than the remaining quota.", "Create items in index order until the quota is used up. Mark each remaining item as \"failed\" with the same rate-limit error code the single endpoint uses (response stays HTTP 200).", "Introduce a separate batch-specific limit (for example, X batches or Y batch-created links per window) in addition to the existing per-link limit. Exact values to be specified." ]
+    }, {
+      "id" : "Q2",
+      "question" : "Should a batch request that consists entirely of failed items still return HTTP 200, or should it return a 4xx status (for example, 422)?",
+      "blocking" : false,
+      "options" : [ "Always return HTTP 200 for a well-formed request, with outcomes in the body (default, see A3).", "Return HTTP 422 when every item failed, and HTTP 200 otherwise." ]
+    }, {
+      "id" : "Q3",
+      "question" : "Should the batch endpoint be available to all callers who can create single links, or restricted to a specific role or API key tier (for example, the marketing team)?",
+      "blocking" : false,
+      "options" : [ "Same access as single-link creation (default, see F9).", "Restricted to a new role or scope that is granted explicitly." ]
+    } ],
+    "decisions" : [ {
+      "decision" : "Partial success: each item is validated and persisted independently, and the response reports per-item status by index.",
+      "rationale" : "The request explicitly says one bad row must not stop the others, and that the team needs to know which rows failed and why. Index-based results map directly back to spreadsheet rows.",
+      "alternatives" : [ "All-or-nothing transactional batch", "Asynchronous job with a downloadable report" ]
+    }, {
+      "decision" : "Rate limiting counts one unit per created link, not one per HTTP request.",
+      "rationale" : "Counting a 100-item batch as a single request would allow up to 100 times the normal creation rate. That is exactly the bypass the request forbids. Per-link counting keeps the effective limit the same for single and batch callers.",
+      "alternatives" : [ "Count each batch as one request (rejected because it bypasses abuse protection)", "Weighted cost per batch" ]
+    }, {
+      "decision" : "Reuse the single-link validation, alias, abuse-check and creation code path for each item, and reuse its error codes.",
+      "rationale" : "The request requires aliases to 'work the same way' as for single links, and forbids bypassing protections. One shared code path guarantees this and prevents the two endpoints from drifting apart.",
+      "alternatives" : [ "Separate batch-specific validation logic" ]
+    }, {
+      "decision" : "Structural errors (bad JSON, missing or empty `items`, more than the configured maximum items, body too large) reject the entire request with no side effects.",
+      "rationale" : "These are not 'bad rows'. The request as a whole is invalid, and rejecting it early is simpler and safer than processing part of it.",
+      "alternatives" : [ "Process the first 100 items and ignore the rest" ]
+    }, {
+      "decision" : "When the same alias is requested twice within a batch, the lowest index wins.",
+      "rationale" : "This is deterministic and testable. It matches the outcome of submitting the rows one by one in spreadsheet order.",
+      "alternatives" : [ "Fail all items that share the duplicated alias" ]
+    } ]
+  },
+  "inputTokens" : 729,
+  "outputTokens" : 6084,
+  "latencyMillis" : 56511
+}

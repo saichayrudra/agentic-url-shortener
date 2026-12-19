@@ -1,0 +1,16 @@
+{
+  "tasks" : [ {
+    "id" : "T1",
+    "title" : "Make the rate limiter usable per item and exempt the bulk path from per-request limiting",
+    "dependsOn" : [ ],
+    "acceptanceCriteria" : [ "AC9", "AC10", "AC11", "AC12", "AC14", "AC16", "AC17" ],
+    "files" : [ "src/main/java/com/agentic/shortener/web/RateLimiter.java", "src/main/java/com/agentic/shortener/web/RateLimitFilter.java" ]
+  }, {
+    "id" : "T2",
+    "title" : "Add the POST /api/v1/links/bulk endpoint with per-item validation, creation, quota use and results",
+    "dependsOn" : [ "T1" ],
+    "acceptanceCriteria" : [ "AC1", "AC2", "AC3", "AC4", "AC5", "AC6", "AC7", "AC8", "AC9", "AC10", "AC11", "AC12", "AC13", "AC14", "AC15", "AC16", "AC17" ],
+    "files" : [ "src/main/java/com/agentic/shortener/link/BulkCreateLinkRequest.java", "src/main/java/com/agentic/shortener/link/BulkCreateLinkResponse.java", "src/main/java/com/agentic/shortener/link/BulkItemResult.java", "src/main/java/com/agentic/shortener/link/BulkLinkService.java", "src/main/java/com/agentic/shortener/link/LinkController.java", "src/main/java/com/agentic/shortener/web/ErrorCodes.java", "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java" ]
+  } ],
+  "sequencingRationale" : "T1 owns the quota primitives.\n- It adds an atomic per-caller acquire and refund API.\n- It exposes the caller-key resolution that the filter already uses.\n- It exposes the shared rate-limit error code.\n- It exempts POST /api/v1/links/bulk from the filter's per-request token consumption. Authentication handling stays identical.\n\nT2 builds the bulk endpoint on top of those primitives, so it depends on T1. Each task owns a disjoint set of files. No schema change is needed, so there is no Flyway migration."
+}

@@ -1,0 +1,47 @@
+{
+  "runId" : "A-greenfield-live",
+  "outcome" : "SAFE_STOPPED",
+  "auditChainValid" : true,
+  "nodeExecutions" : 10,
+  "nodeSuccesses" : 6,
+  "nodeFailures" : 4,
+  "successRate" : 0.6,
+  "retries" : 2,
+  "routeBacks" : 0,
+  "retryRate" : 0.2,
+  "rollbacks" : 1,
+  "rollbackRate" : 0.1,
+  "replans" : 0,
+  "fallbacks" : 0,
+  "incidents" : 2,
+  "recoveredIncidents" : 1,
+  "mttrMillis" : 68177,
+  "incidentLog" : [ {
+    "nodeId" : "design",
+    "failureClass" : "AGENT_ERROR",
+    "openedAt" : "2026-12-19T03:59:00.215565700Z",
+    "recoveredAt" : "2026-12-19T04:00:08.392077700Z",
+    "millis" : 68177
+  }, {
+    "nodeId" : "testing",
+    "failureClass" : "AGENT_ERROR",
+    "openedAt" : "2026-12-19T04:06:04.136751200Z"
+  } ],
+  "endToEndLatencyMillis" : 1211119,
+  "humanWaitMillis" : 322254,
+  "activeLatencyMillis" : 888865,
+  "approvalsRequested" : 1,
+  "approvalsStale" : 0,
+  "clarifications" : 1,
+  "llmCalls" : 6,
+  "inputTokens" : 28704,
+  "outputTokens" : 33553,
+  "executionsByAgent" : {
+    "architecture" : 2,
+    "code-generation" : 2,
+    "codebase-scan" : 1,
+    "planning" : 1,
+    "requirement-analysis" : 2,
+    "testing" : 2
+  }
+}

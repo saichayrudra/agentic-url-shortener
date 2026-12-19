@@ -28,7 +28,7 @@ public class ReplayLlmClient implements LlmClient {
             Path file = dir.resolve(key + ".json");
             if (Files.exists(file)) {
                 Cassette c = Json.read(file, Cassette.class);
-                String promptHash = Json.sha256(request.system() + "\n\n" + request.prompt());
+                String promptHash = Json.promptHash(request.system(), request.prompt());
                 String check;
                 if (c.promptSha256 == null) {
                     check = "unverified"; // authored offline: there was no real prompt to hash

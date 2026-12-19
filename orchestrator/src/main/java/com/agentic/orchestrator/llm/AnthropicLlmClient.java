@@ -89,21 +89,35 @@ public class AnthropicLlmClient implements LlmClient {
                     .collect(Collectors.joining("\n"));
             long millis = (System.nanoTime() - start) / 1_000_000;
             return new LlmResponse(text, used, "live", "recorded-live",
-                    Json.sha256(request.system() + "\n\n" + request.prompt()), "live",
+                    Json.promptHash(request.system(), request.prompt()), "live",
                     message.usage().inputTokens(), message.usage().outputTokens(), millis);
         } catch (RateLimitException e) {
             throw new LlmException("rate limited: " + e.getMessage(), LlmException.Kind.TRANSIENT, e);
         } catch (AnthropicServiceException e) {
             // 4xx (bad key, no access, unknown model, malformed request) will fail the same way again.
-            throw new LlmException("API error " + e.statusCode() + ": " + e.getMessage(),
-                    e.statusCode() >= 500 || e.statusCode() == 408 || e.statusCode() == 409
-                            ? LlmException.Kind.TRANSIENT : LlmException.Kind.CONFIG, e);
+            throw new LlmException("API error " + e.statusCode() + ": " + e.getMessage(), classify(e.statusCode(),
+                    String.valueOf(e.getMessage())), e);
         } catch (RuntimeException e) {
             if (e instanceof LlmException le) {
                 throw le;
             }
             throw new LlmException("LLM call failed: " + e.getMessage(), LlmException.Kind.TRANSIENT, e);
         }
+    }
+
+    /**
+     * Errors inside a stream arrive after the HTTP 200 header, so for them the error type in the body
+     * decides (the first live run hit a billing error this way). Overload and server errors are worth
+     * retrying; authentication, permission, billing and request errors are not.
+     */
+    static LlmException.Kind classify(int status, String message) {
+        if (status == 200) {
+            return message.contains("overloaded_error") || message.contains("api_error")
+                    || message.contains("rate_limit_error") || message.contains("timeout_error")
+                    ? LlmException.Kind.TRANSIENT : LlmException.Kind.CONFIG;
+        }
+        return status >= 500 || status == 408 || status == 409 || status == 429
+                ? LlmException.Kind.TRANSIENT : LlmException.Kind.CONFIG;
     }
 
     private static boolean stoppedFor(Message message, StopReason reason) {

@@ -1,0 +1,6 @@
+{
+  "version" : 1,
+  "text" : "# Request from the marketing team\n\nWe launch campaigns with a spreadsheet of a few dozen landing pages and currently create the\nshort links one at a time. We need an API that creates many short links in one call.\n\n- Up to 100 links per call is plenty.\n- Some rows in our sheets are wrong. One bad row should not stop the others from being created,\n  but we need to know which rows failed and why.\n- Custom aliases should work the same way they do for single links.\n- It must not become a way around the existing abuse protections.\n",
+  "clarifications" : [ ],
+  "amendments" : [ ]
+}

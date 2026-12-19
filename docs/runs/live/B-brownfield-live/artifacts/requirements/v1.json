@@ -1,0 +1,55 @@
+{
+  "title" : "Admin can change the destination URL of an existing short link",
+  "summary" : "Add an admin-only operation that changes the target URL of an existing short link while keeping its code. Customers can then keep printed posters and QR codes valid when the destination page moves. The admin key check is the same one the deactivation endpoint uses. The new URL goes through the same validation as on creation. Redirects send visitors to the new destination as soon as the update returns. The time of the last destination change is stored and exposed.",
+  "changeType" : "brownfield-enhancement",
+  "functional" : [ "F1: Provide an HTTP endpoint that lets an administrator change the destination URL of an existing short link, identified by its code. The code itself never changes.", "F2: The endpoint requires the same admin key, with the same header or mechanism, as the existing deactivation endpoint. Requests with a missing or invalid key are rejected with the same status codes and error format that deactivation uses.", "F3: The new destination URL goes through exactly the same validation rules as the URL on link creation. It is rejected with the same status code and error format that creation returns for an invalid URL.", "F4: If the code does not exist, the endpoint returns 404 and nothing changes.", "F5: After a successful update, the redirect endpoint for that code sends visitors to the new destination on the very next request. Any application-level cache of code-to-URL mappings must be updated or evicted as part of the update.", "F6: Redirects use HTTP 302 with 'Cache-Control: no-store'. Any redirect path that currently returns 301 is changed to 302 with 'Cache-Control: no-store' (per clarification Q1).", "F7: Each short link stores a 'last updated' timestamp in UTC. It is set when the destination is changed through the new endpoint.", "F8: The 'last updated' timestamp is returned in the update endpoint's response. It is also returned wherever the API already returns link metadata, for example a link details or stats response, if such a response exists.", "F9: A failed update leaves the destination URL and the 'last updated' timestamp unchanged. Failure cases are an auth failure, a validation failure, or an unknown code." ],
+  "nonFunctional" : [ "NF1: The update is atomic. The destination URL and the 'last updated' timestamp are persisted in the same transaction.", "NF2: Schema changes, such as a new nullable 'updated_at' column, are delivered as a versioned migration using the project's existing migration tool. Existing rows stay valid.", "NF3: Concurrent updates to the same link follow last-write-wins semantics. Neither request causes a 500 error and no data is corrupted.", "NF4: The admin key is never logged. Successful destination changes are logged with the code, the old URL and the new URL, at the level used for other admin actions such as deactivation.", "NF5: Existing behaviour of creation, redirect (apart from the 301→302 change in F6), deactivation and stats endpoints is not affected. Existing automated tests continue to pass." ],
+  "acceptanceCriteria" : [ {
+    "id" : "AC1",
+    "text" : "Given an existing active link with code C pointing to URL A, when an admin sends the update request for C with the valid admin key and a valid new URL B, then the response is 200 and the body contains code C, destination B and a non-null 'updatedAt' timestamp. The database row for C has destination B, code C and a non-null updated_at."
+  }, {
+    "id" : "AC2",
+    "text" : "Given AC1 has completed, when a client sends GET to the redirect endpoint for C, then the response is 302, the Location header equals B and the Cache-Control header contains 'no-store'. No intermediate request still redirects to A."
+  }, {
+    "id" : "AC3",
+    "text" : "Given a link C pointing to A, when the update request is sent without the admin key, then the response matches the deactivation endpoint's response for a missing key (same status code and error format), and the destination in the database is still A with updated_at unchanged."
+  }, {
+    "id" : "AC4",
+    "text" : "Given a link C pointing to A, when the update request is sent with a wrong admin key, then the response matches the deactivation endpoint's response for an invalid key (same status code and error format), and the database is unchanged."
+  }, {
+    "id" : "AC5",
+    "text" : "For each URL that the creation endpoint rejects, the update endpoint for an existing link C rejects it with the same status code and error format, and the database is unchanged. The test set must include an empty string, a malformed URL, a URL with a disallowed scheme, and any other case already covered by the creation validation tests. The test should reuse the creation validation test cases."
+  }, {
+    "id" : "AC6",
+    "text" : "When the update request targets a code that does not exist, with a valid admin key and a valid URL, then the response is 404 and no row is created."
+  }, {
+    "id" : "AC7",
+    "text" : "Given a newly created link that has never been updated, its updated_at is NULL in the database and 'updatedAt' is null in API responses. After a successful update at server time T, 'updatedAt' equals T, within the precision of the test clock, in UTC ISO-8601 format."
+  }, {
+    "id" : "AC8",
+    "text" : "Given a link updated at time T1, when it is updated again at time T2 > T1, then the destination is the second URL and 'updatedAt' equals T2."
+  }, {
+    "id" : "AC9",
+    "text" : "Where the API exposes a link details or stats response, the response for an updated link includes the current destination and the 'updatedAt' value matching the database."
+  }, {
+    "id" : "AC10",
+    "text" : "For any active link, the redirect endpoint returns status 302 (never 301) with 'Cache-Control: no-store'."
+  }, {
+    "id" : "AC11",
+    "text" : "Given a deactivated link C, when an admin successfully updates its destination, then the response is 200 and the destination and updated_at change. The link remains deactivated: the redirect endpoint for C returns the same response as before the update for a deactivated link."
+  } ],
+  "assumptions" : [ "A1: The endpoint is exposed as PATCH on the existing link resource path used by deactivation, for example PATCH /api/v1/links/{code} or /api/admin/links/{code}, with JSON body {\"url\": \"<new destination>\"}. The exact path and body field name follow existing API conventions (the same field name as creation).", "A2: 'Last changed' means the last time the destination URL was changed through this feature. Deactivation does not modify updated_at.", "A3: updated_at is NULL for links that have never been updated, including all existing links at migration time. It is not backfilled with created_at.", "A4: A deactivated link's destination may be updated. Updating does not reactivate the link.", "A5: Updating a link to the same URL it already has is accepted as a normal successful update (200) and refreshes updated_at.", "A6: Timestamps come from an injectable Clock so tests can be deterministic. They are stored and returned in UTC.", "A7: If links have an expiry concept, updating the destination does not change expiry. An expired link can be updated the same way a deactivated one can, without becoming active again.", "A8: Click and visit statistics recorded before the change are kept and remain attributed to the link code." ],
+  "outOfScope" : [ "Changing the short code itself, or adding custom or vanity codes.", "Full change history or audit trail of previous destinations (only the last-updated timestamp is stored).", "Non-admin (owner or customer self-service) editing of links.", "Changes to the admin key mechanism, key rotation, or per-user admin accounts.", "Reactivating deactivated links or changing expiry through this endpoint.", "Bulk updates of multiple links.", "Purging external CDN or proxy caches beyond setting correct response headers.", "Regenerating QR codes." ],
+  "openQuestions" : [ {
+    "id" : "Q2",
+    "question" : "Should the 'last updated' timestamp also change when a link is deactivated, or only when its destination changes?",
+    "blocking" : false,
+    "options" : [ "Only on destination change (default, see A2)", "On any modification, including deactivation" ]
+  }, {
+    "id" : "Q3",
+    "question" : "Should updating the destination of a deactivated (or expired) link be allowed?",
+    "blocking" : false,
+    "options" : [ "Allow; the link stays deactivated (default, see A4)", "Reject with 409 Conflict", "Allow and automatically reactivate" ]
+  } ],
+  "requirementVersion" : 2
+}

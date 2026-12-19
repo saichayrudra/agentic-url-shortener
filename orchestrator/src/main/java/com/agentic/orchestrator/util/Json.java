@@ -78,9 +78,26 @@ public final class Json {
         return sha256(canonical(value));
     }
 
+    /**
+     * Pretty printing with "\n" on every OS. Jackson's default uses the platform line separator, so
+     * prompts built on Windows differed from the same prompts built elsewhere and their recorded
+     * hashes could not be verified on another machine (found with the first live recordings).
+     */
+    private static final com.fasterxml.jackson.core.util.DefaultPrettyPrinter PRETTY =
+            new com.fasterxml.jackson.core.util.DefaultPrettyPrinter().withObjectIndenter(
+                    new com.fasterxml.jackson.core.util.DefaultIndenter("  ", "\n"));
+
+    /**
+     * The hash that ties a recorded answer to the prompt it answered. Line endings are normalised so
+     * that the same prompt hashes the same on Windows and elsewhere.
+     */
+    public static String promptHash(String system, String prompt) {
+        return sha256((system + "\n\n" + prompt).replace("\r\n", "\n"));
+    }
+
     public static String pretty(Object value) {
         try {
-            return MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(value);
+            return MAPPER.writer(PRETTY).writeValueAsString(value);
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(e);
         }

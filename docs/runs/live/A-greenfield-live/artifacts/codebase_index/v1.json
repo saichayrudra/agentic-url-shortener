@@ -1,0 +1,389 @@
+{
+  "files" : [ {
+    "path" : "README.md",
+    "kind" : "other"
+  }, {
+    "path" : "pom.xml",
+    "kind" : "other"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/ShortenerApplication.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener",
+    "type" : "ShortenerApplication",
+    "typeKind" : "class",
+    "references" : [ "ConfigurationPropertiesScan", "EnableCaching", "EnableScheduling", "SpringApplication", "SpringBootApplication", "String" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/analytics/AnalyticsService.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.analytics",
+    "type" : "AnalyticsService",
+    "typeKind" : "class",
+    "references" : [ "ArrayList", "Bucket", "ClickEventRepository", "Clock", "DayCount", "IllegalArgumentException", "Link", "LinkNotFoundException", "LinkRepository", "LinkStats", "List", "LocalDate", "Long", "Object", "PageRequest", "Service", "String", "Transactional", "UTC", "ZoneOffset" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/analytics/ClickClassifier.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.analytics",
+    "type" : "ClickClassifier",
+    "typeKind" : "class",
+    "references" : [ "IllegalArgumentException", "Locale", "ROOT", "String", "URI" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/analytics/ClickEvent.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.analytics",
+    "type" : "ClickEvent",
+    "typeKind" : "class",
+    "references" : [ "Column", "Entity", "GeneratedValue", "GenerationType", "IDENTITY", "Id", "Instant", "LocalDate", "Long", "String", "Table" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/analytics/ClickEventRepository.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.analytics",
+    "type" : "ClickEventRepository",
+    "typeKind" : "interface",
+    "references" : [ "ClickEvent", "Instant", "JpaRepository", "List", "LocalDate", "Long", "Object", "Pageable", "Param", "Query" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/analytics/ClickRecorder.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.analytics",
+    "type" : "ClickRecorder",
+    "typeKind" : "class",
+    "references" : [ "ArrayBlockingQueue", "ArrayList", "BlockingQueue", "ClickClassifier", "ClickEvent", "ClickEventRepository", "Clicks", "Clock", "Component", "Counter", "HexFormat", "IllegalStateException", "Instant", "List", "Logger", "LoggerFactory", "MessageDigest", "MeterRegistry", "NoSuchAlgorithmException", "PreDestroy", "RuntimeException", "SHA", "Scheduled", "ShortenerProperties", "StandardCharsets", "String", "UTC", "ZoneOffset" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/analytics/LinkStats.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.analytics",
+    "type" : "LinkStats",
+    "typeKind" : "record",
+    "references" : [ "Bucket", "DayCount", "Instant", "List", "LocalDate", "String" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/analytics/StatsController.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.analytics",
+    "type" : "StatsController",
+    "typeKind" : "class",
+    "references" : [ "AdminKeyGuard", "AnalyticsService", "GetMapping", "HEADER", "LinkStats", "PathVariable", "RequestHeader", "RequestParam", "RestController", "String" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/config/ClockConfig.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.config",
+    "type" : "ClockConfig",
+    "typeKind" : "class",
+    "references" : [ "Bean", "Clock", "Configuration" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/config/InsecureDefaultsCheck.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.config",
+    "type" : "InsecureDefaultsCheck",
+    "typeKind" : "class",
+    "references" : [ "ArrayList", "Arrays", "Component", "Environment", "IllegalStateException", "List", "Logger", "LoggerFactory", "Set", "ShortenerProperties", "String" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/config/ShortenerProperties.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.config",
+    "type" : "ShortenerProperties",
+    "typeKind" : "record",
+    "references" : [ "Clicks", "ConfigurationProperties", "DefaultValue", "Duration", "RateLimit", "String" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/AliasConflictException.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.link",
+    "type" : "AliasConflictException",
+    "typeKind" : "class",
+    "references" : [ "RuntimeException", "String" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/AliasPolicy.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.link",
+    "type" : "AliasPolicy",
+    "typeKind" : "class",
+    "references" : [ "Locale", "PATTERN", "Pattern", "RESERVED", "ROOT", "Set", "String", "Za" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/CodeGenerator.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.link",
+    "type" : "CodeGenerator",
+    "typeKind" : "class",
+    "references" : [ "ALPHABET", "Component", "IllegalArgumentException", "SecureRandom", "String", "StringBuilder" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/CreateLinkRequest.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.link",
+    "type" : "CreateLinkRequest",
+    "typeKind" : "record",
+    "references" : [ "Instant", "NotBlank", "String" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/InvalidUrlException.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.link",
+    "type" : "InvalidUrlException",
+    "typeKind" : "class",
+    "references" : [ "RuntimeException", "String" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.link",
+    "type" : "Link",
+    "typeKind" : "class",
+    "references" : [ "Column", "Entity", "GeneratedValue", "GenerationType", "IDENTITY", "Id", "Instant", "Long", "String", "Table" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkController.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.link",
+    "type" : "LinkController",
+    "typeKind" : "class",
+    "references" : [ "AdminKeyGuard", "CreateLinkRequest", "DeleteMapping", "GetMapping", "HEADER", "LinkResponse", "LinkService", "PathVariable", "PostMapping", "RequestBody", "RequestHeader", "RequestMapping", "ResponseEntity", "RestController", "String", "URI", "Valid", "Void" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkGoneException.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.link",
+    "type" : "LinkGoneException",
+    "typeKind" : "class",
+    "references" : [ "RuntimeException", "String" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkNotFoundException.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.link",
+    "type" : "LinkNotFoundException",
+    "typeKind" : "class",
+    "references" : [ "RuntimeException", "String" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkRepository.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.link",
+    "type" : "LinkRepository",
+    "typeKind" : "interface",
+    "references" : [ "JpaRepository", "Link", "Long", "Optional", "String" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkResolver.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.link",
+    "type" : "LinkResolver",
+    "typeKind" : "class",
+    "references" : [ "CACHE", "CacheEvict", "Cacheable", "Component", "Link", "LinkRepository", "Optional", "ResolvedLink", "String" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkResponse.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.link",
+    "type" : "LinkResponse",
+    "typeKind" : "record",
+    "references" : [ "ACTIVE", "DEACTIVATED", "EXPIRED", "Instant", "Link", "String" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkService.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.link",
+    "type" : "LinkService",
+    "typeKind" : "class",
+    "references" : [ "AliasConflictException", "AliasPolicy", "Clock", "CodeGenerator", "CreateLinkRequest", "DataIntegrityViolationException", "IllegalArgumentException", "IllegalStateException", "Instant", "Link", "LinkGoneException", "LinkNotFoundException", "LinkRepository", "LinkResolver", "LinkResponse", "ResolvedLink", "Service", "ShortenerProperties", "String", "Transactional", "UrlValidator" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/ResolvedLink.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.link",
+    "type" : "ResolvedLink",
+    "typeKind" : "record",
+    "references" : [ "Instant", "Link", "String" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/UrlValidator.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.link",
+    "type" : "UrlValidator",
+    "typeKind" : "class",
+    "references" : [ "Component", "IDN", "IPV4", "InetAddress", "InvalidUrlException", "Locale", "Pattern", "ROOT", "ShortenerProperties", "String", "URI", "URISyntaxException", "UnknownHostException" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/redirect/RedirectController.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.redirect",
+    "type" : "RedirectController",
+    "typeKind" : "class",
+    "references" : [ "CacheControl", "ClickRecorder", "FOUND", "GET", "GetMapping", "HttpHeaders", "HttpServletRequest", "HttpStatus", "LOCATION", "LinkService", "PathVariable", "REFERER", "ResolvedLink", "ResponseEntity", "RestController", "String", "URI", "Void", "Za" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/AdminKeyGuard.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.web",
+    "type" : "AdminKeyGuard",
+    "typeKind" : "class",
+    "references" : [ "Admin", "Component", "HEADER", "Key", "MessageDigest", "RuntimeException", "ShortenerProperties", "StandardCharsets", "String", "UnauthorizedException" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.web",
+    "type" : "GlobalExceptionHandler",
+    "typeKind" : "class",
+    "references" : [ "AdminKeyGuard", "AliasConflictException", "CONFLICT", "Collectors", "ExceptionHandler", "GONE", "HttpMessageNotReadableException", "HttpStatus", "IllegalArgumentException", "IllegalStateException", "InvalidUrlException", "JSON", "LinkGoneException", "LinkNotFoundException", "Logger", "LoggerFactory", "MethodArgumentNotValidException", "ProblemDetail", "RestControllerAdvice", "String", "UNAUTHORIZED", "UnauthorizedException" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/RateLimitFilter.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.web",
+    "type" : "RateLimitFilter",
+    "typeKind" : "class",
+    "references" : [ "Clock", "Component", "Counter", "FilterChain", "HttpHeaders", "HttpServletRequest", "HttpServletResponse", "HttpStatus", "IOException", "Long", "Many", "MediaType", "MeterRegistry", "OncePerRequestFilter", "Override", "POST", "RateLimit", "RateLimiter", "Requests", "ServletException", "ShortenerProperties", "Too" ]
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/RateLimiter.java",
+    "kind" : "main",
+    "package" : "com.agentic.shortener.web",
+    "type" : "RateLimiter",
+    "typeKind" : "class",
+    "references" : [ "Bucket", "Clock", "ConcurrentHashMap", "IllegalArgumentException", "Map", "Math", "String" ]
+  }, {
+    "path" : "src/main/resources/application.yml",
+    "kind" : "resource"
+  }, {
+    "path" : "src/main/resources/db/migration/V1__create_links.sql",
+    "kind" : "migration"
+  }, {
+    "path" : "src/main/resources/db/migration/V2__create_click_events.sql",
+    "kind" : "migration"
+  }, {
+    "path" : "src/test/java/com/agentic/shortener/analytics/AnalyticsIntegrationTest.java",
+    "kind" : "test",
+    "package" : "com.agentic.shortener.analytics",
+    "type" : "AnalyticsIntegrationTest",
+    "typeKind" : "class",
+    "references" : [ "ADMIN", "ActiveProfiles", "Admin", "Agent", "Assertions", "AutoConfigureMockMvc", "Autowired", "ClickClassifierTest", "ClickRecorder", "Duration", "Exception", "Googlebot", "Import", "Key", "MediaType", "MockMvc", "MockMvcRequestBuilders", "MockMvcResultMatchers", "MutableClock", "Referer", "SpringBootTest", "String", "Test", "TestClockConfig", "User" ]
+  }, {
+    "path" : "src/test/java/com/agentic/shortener/analytics/ClickClassifierTest.java",
+    "kind" : "test",
+    "package" : "com.agentic.shortener.analytics",
+    "type" : "ClickClassifierTest",
+    "typeKind" : "class",
+    "references" : [ "AppleWebKit", "Assertions", "CPU", "Chrome", "ClickClassifier", "EDGE", "Edg", "Firefox", "Gecko", "Googlebot", "KHTML", "LinkExpanding", "Mac", "Mobile", "Mozilla", "NT", "OS", "Safari", "Slackbot", "String", "Test", "Version", "Win64", "Windows" ]
+  }, {
+    "path" : "src/test/java/com/agentic/shortener/config/InsecureDefaultsCheckTest.java",
+    "kind" : "test",
+    "package" : "com.agentic.shortener.config",
+    "type" : "InsecureDefaultsCheckTest",
+    "typeKind" : "class",
+    "references" : [ "Assertions", "Clicks", "Duration", "IllegalStateException", "InsecureDefaultsCheck", "MockEnvironment", "RateLimit", "ShortenerProperties", "String", "Test" ]
+  }, {
+    "path" : "src/test/java/com/agentic/shortener/link/AliasPolicyTest.java",
+    "kind" : "test",
+    "package" : "com.agentic.shortener.link",
+    "type" : "AliasPolicyTest",
+    "typeKind" : "class",
+    "references" : [ "API", "AliasPolicy", "Assertions", "Test" ]
+  }, {
+    "path" : "src/test/java/com/agentic/shortener/link/CodeGeneratorTest.java",
+    "kind" : "test",
+    "package" : "com.agentic.shortener.link",
+    "type" : "CodeGeneratorTest",
+    "typeKind" : "class",
+    "references" : [ "Assertions", "CodeGenerator", "HashSet", "IllegalArgumentException", "Set", "String", "Test", "Za" ]
+  }, {
+    "path" : "src/test/java/com/agentic/shortener/link/LinkApiIntegrationTest.java",
+    "kind" : "test",
+    "package" : "com.agentic.shortener.link",
+    "type" : "LinkApiIntegrationTest",
+    "typeKind" : "class",
+    "references" : [ "ACTIVE", "ActiveProfiles", "Admin", "AutoConfigureMockMvc", "Autowired", "Cache", "Control", "DEACTIVATED", "Duration", "EXPIRED", "Exception", "Import", "Key", "Location", "Matchers", "MediaType", "MockMvc", "MockMvcRequestBuilders", "MockMvcResultMatchers", "MutableClock", "SpringBootTest", "String", "Test", "TestClockConfig", "UP", "Za" ]
+  }, {
+    "path" : "src/test/java/com/agentic/shortener/link/UrlValidatorTest.java",
+    "kind" : "test",
+    "package" : "com.agentic.shortener.link",
+    "type" : "UrlValidatorTest",
+    "typeKind" : "class",
+    "references" : [ "Assertions", "Clicks", "Duration", "InvalidUrlException", "ParameterizedTest", "RateLimit", "ShortenerProperties", "String", "Test", "UrlValidator", "ValueSource" ]
+  }, {
+    "path" : "src/test/java/com/agentic/shortener/support/MutableClock.java",
+    "kind" : "test",
+    "package" : "com.agentic.shortener.support",
+    "type" : "MutableClock",
+    "typeKind" : "class",
+    "references" : [ "Clock", "Duration", "Instant", "Override", "UTC", "ZoneId", "ZoneOffset" ]
+  }, {
+    "path" : "src/test/java/com/agentic/shortener/support/TestClockConfig.java",
+    "kind" : "test",
+    "package" : "com.agentic.shortener.support",
+    "type" : "TestClockConfig",
+    "typeKind" : "class",
+    "references" : [ "Bean", "Instant", "MutableClock", "Primary", "TestConfiguration" ]
+  }, {
+    "path" : "src/test/java/com/agentic/shortener/web/RateLimitIntegrationTest.java",
+    "kind" : "test",
+    "package" : "com.agentic.shortener.web",
+    "type" : "RateLimitIntegrationTest",
+    "typeKind" : "class",
+    "references" : [ "ActiveProfiles", "After", "AutoConfigureMockMvc", "Autowired", "Exception", "Import", "MediaType", "MockMvc", "MockMvcRequestBuilders", "MockMvcResultMatchers", "Retry", "SpringBootTest", "Test", "TestClockConfig" ]
+  }, {
+    "path" : "src/test/java/com/agentic/shortener/web/RateLimiterTest.java",
+    "kind" : "test",
+    "package" : "com.agentic.shortener.web",
+    "type" : "RateLimiterTest",
+    "typeKind" : "class",
+    "references" : [ "Assertions", "Duration", "IllegalArgumentException", "Instant", "MutableClock", "RateLimiter", "Test" ]
+  }, {
+    "path" : "src/test/resources/application-test.yml",
+    "kind" : "test"
+  } ],
+  "endpoints" : [ {
+    "method" : "GET",
+    "path" : "/api/v1/links/{code}/stats",
+    "handler" : "StatsController",
+    "file" : "src/main/java/com/agentic/shortener/analytics/StatsController.java"
+  }, {
+    "method" : "GET",
+    "path" : "/api/v1/links/{code}",
+    "handler" : "LinkController",
+    "file" : "src/main/java/com/agentic/shortener/link/LinkController.java"
+  }, {
+    "method" : "DELETE",
+    "path" : "/api/v1/links/{code}",
+    "handler" : "LinkController",
+    "file" : "src/main/java/com/agentic/shortener/link/LinkController.java"
+  }, {
+    "method" : "POST",
+    "path" : "/api/v1/links",
+    "handler" : "LinkController",
+    "file" : "src/main/java/com/agentic/shortener/link/LinkController.java"
+  }, {
+    "method" : "GET",
+    "path" : "/{code:[A-Za-z0-9_-]{3,32}}",
+    "handler" : "RedirectController",
+    "file" : "src/main/java/com/agentic/shortener/redirect/RedirectController.java"
+  } ],
+  "entities" : [ {
+    "type" : "ClickEvent",
+    "table" : "click_events",
+    "file" : "src/main/java/com/agentic/shortener/analytics/ClickEvent.java"
+  }, {
+    "type" : "Link",
+    "table" : "links",
+    "file" : "src/main/java/com/agentic/shortener/link/Link.java"
+  } ],
+  "migrations" : [ "src/main/resources/db/migration/V1__create_links.sql", "src/main/resources/db/migration/V2__create_click_events.sql" ],
+  "testClasses" : [ {
+    "type" : "AnalyticsIntegrationTest",
+    "file" : "src/test/java/com/agentic/shortener/analytics/AnalyticsIntegrationTest.java",
+    "testMethods" : 3
+  }, {
+    "type" : "ClickClassifierTest",
+    "file" : "src/test/java/com/agentic/shortener/analytics/ClickClassifierTest.java",
+    "testMethods" : 4
+  }, {
+    "type" : "InsecureDefaultsCheckTest",
+    "file" : "src/test/java/com/agentic/shortener/config/InsecureDefaultsCheckTest.java",
+    "testMethods" : 2
+  }, {
+    "type" : "AliasPolicyTest",
+    "file" : "src/test/java/com/agentic/shortener/link/AliasPolicyTest.java",
+    "testMethods" : 3
+  }, {
+    "type" : "CodeGeneratorTest",
+    "file" : "src/test/java/com/agentic/shortener/link/CodeGeneratorTest.java",
+    "testMethods" : 3
+  }, {
+    "type" : "LinkApiIntegrationTest",
+    "file" : "src/test/java/com/agentic/shortener/link/LinkApiIntegrationTest.java",
+    "testMethods" : 9
+  }, {
+    "type" : "UrlValidatorTest",
+    "file" : "src/test/java/com/agentic/shortener/link/UrlValidatorTest.java",
+    "testMethods" : 3
+  }, {
+    "type" : "RateLimitIntegrationTest",
+    "file" : "src/test/java/com/agentic/shortener/web/RateLimitIntegrationTest.java",
+    "testMethods" : 1
+  }, {
+    "type" : "RateLimiterTest",
+    "file" : "src/test/java/com/agentic/shortener/web/RateLimiterTest.java",
+    "testMethods" : 5
+  } ],
+  "testMethodCount" : 33
+}

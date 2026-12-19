@@ -1,0 +1,114 @@
+{
+  "key" : "design/2",
+  "agent" : "architecture",
+  "provenance" : "recorded-live",
+  "model" : "claude-opus-5-5",
+  "promptSha256" : "02f4d6a1291da9a71767da0cb763be7cc607234cd1515e2961a0cbe80f086f8f",
+  "response" : {
+    "summary" : "Add an admin-only PATCH /api/v1/links/{code} endpoint that changes a link's target_url and keeps its code. It uses the same AdminKeyGuard header check as DELETE /api/v1/links/{code} and the same UrlValidator.validate as creation. The URL and a new nullable updated_at column are persisted in one transaction. The 'links' resolver cache is evicted both inside the transaction and again after commit, so the very next redirect sees the new URL. updatedAt is exposed in LinkResponse (POST/GET/PATCH /api/v1/links...) and in LinkStats (GET /api/v1/links/{code}/stats). RedirectController already returns 302 with Cache-Control: no-store, so T2 needs no production change and is locked in with regression tests only.",
+    "riskLevel" : "MEDIUM",
+    "apiChanges" : [ "NEW: PATCH /api/v1/links/{code}. Requires header AdminKeyGuard.HEADER, the same as DELETE. Body {\"url\": \"...\"} (same field name as CreateLinkRequest.url). 200 returns LinkResponse. Auth failure returns what AdminKeyGuard.require already returns. An invalid URL returns what creation returns for InvalidUrlException or bean validation, via GlobalExceptionHandler. An unknown code returns 404 via LinkNotFoundException.", "ADDITIVE: LinkResponse gains a nullable 'updatedAt' (Instant, ISO-8601 UTC). It appears in the POST /api/v1/links, GET /api/v1/links/{code} and PATCH responses.", "ADDITIVE: LinkStats (GET /api/v1/links/{code}/stats) gains 'url' (current destination) and nullable 'updatedAt'.", "UNCHANGED: GET /{code} keeps 302 + Cache-Control: no-store. No 301 path exists today." ],
+    "dataChanges" : [ "New Flyway migration V3__add_links_updated_at.sql: ALTER TABLE links ADD COLUMN updated_at <same timestamp type as created_at in V1> NULL. No default and no backfill, so existing rows get NULL (A3).", "Link entity: new field @Column(name=\"updated_at\") Instant updatedAt. Deactivation does not touch it (A2)." ],
+    "impact" : {
+      "modules" : [ "link (Link, LinkResponse, UpdateLinkRequest, LinkService, LinkController)", "analytics (LinkStats, AnalyticsService)", "db migrations", "redirect (tests only)", "web (GlobalExceptionHandler and AdminKeyGuard reused unchanged)" ],
+      "apis" : [ "PATCH /api/v1/links/{code} (new)", "POST /api/v1/links (response gains updatedAt=null)", "GET /api/v1/links/{code} (response gains updatedAt)", "GET /api/v1/links/{code}/stats (response gains url, updatedAt)", "GET /{code} (behaviour unchanged, now covered by tests)" ],
+      "dataFlows" : [ "Update flow: LinkController.update → AdminKeyGuard.require → LinkService.updateTarget(@Transactional) → UrlValidator.validate → LinkRepository.findByCode → Link.changeTarget(url, clock.instant()) → saveAndFlush → LinkResolver.evict(code). The eviction is also registered via TransactionSynchronization.afterCommit.", "Redirect cache: the LinkResolver @Cacheable 'links' cache holds ResolvedLink, including targetUrl and active. The double eviction closes the window in which a concurrent redirect could reload the pre-commit row into the cache.", "Click recording (ClickRecorder, async/sync as today) is keyed by link id. The id is unchanged, so prior stats stay attributed (A8).", "Stats: AnalyticsService populates LinkStats.url and updatedAt from the Link row it already resolves by code." ],
+      "compatibility" : "All contract changes are additive: one new endpoint, new nullable JSON fields and one nullable column. Existing clients ignoring unknown fields are unaffected. The migration is forward-only and safe on populated tables. Any code or test that calls the LinkStats or LinkResponse canonical constructors directly must be updated to pass the new components; this is compile-time, not wire-level. Redirect status and headers do not change."
+    },
+    "tasks" : [ {
+      "id" : "T1",
+      "approach" : "(1) Add V3 migration with a nullable updated_at column, using the same SQL type as created_at in V1. (2) Link: add the updatedAt field and getter, plus method changeTarget(String newUrl, Instant now) that sets targetUrl and updatedAt unconditionally (A5: a same-URL update still refreshes updatedAt). The method does not touch active, deactivatedAt or expiresAt (A4, A7). (3) Create record UpdateLinkRequest(String url) with exactly the same bean-validation annotations CreateLinkRequest puts on url. If CreateLinkRequest has none, it has none either. (4) LinkResponse: append 'Instant updatedAt' and populate it in from(). (5) LinkService.updateTarget(String code, String url), annotated @Transactional: call urlValidator.validate(url) first, so an invalid URL changes nothing. Then findByCode or throw LinkNotFoundException (404, no insert). Capture oldUrl, call link.changeTarget(validated, clock.instant()), then repository.saveAndFlush. Call resolver.evict(code) and also register TransactionSynchronizationManager afterCommit → resolver.evict(code). Log at the same logger level as admin actions, e.g. log.info(\"link target changed code={} old={} new={}\", ...), and never log the admin key. Return toResponse. Validation and lookup failures throw before any mutation, and the transaction rolls back on any exception (F9, NF1). Concurrency: no @Version, so each request does SELECT then UPDATE of the row; the database row lock serialises them and the last commit wins without exceptions (NF3). (6) LinkController: add @PatchMapping(\"/{code}\") update(@PathVariable code, @RequestHeader(name=AdminKeyGuard.HEADER, required=false) adminKey, body). Call adminKeyGuard.require(adminKey) as the first statement, exactly like deactivate, then service.updateTarget and return 200 with the body. Apply @Valid on the body only if CreateLinkRequest relies on annotations, so the error format matches creation. (7) LinkStats: add 'String url' and 'Instant updatedAt'. AnalyticsService fills them from the Link it loads. StatsController needs no change because it returns analytics.stats(). (8) LinkRepository and LinkResolver need no change: findByCode and evict already exist. This is a deliberate deviation from the planned file list. (9) Tests: extract the creation-invalid URL cases into a shared provider (InvalidUrlCases) used by both creation and update tests (AC5). Add LinkUpdateIntegrationTest using MutableClock covering AC1, AC3–AC9 and AC11, and assert DB state through LinkRepository after each failure case.",
+      "files" : [ {
+        "path" : "src/main/resources/db/migration/V3__add_links_updated_at.sql",
+        "change" : "create"
+      }, {
+        "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+        "change" : "modify"
+      }, {
+        "path" : "src/main/java/com/agentic/shortener/link/LinkResponse.java",
+        "change" : "modify"
+      }, {
+        "path" : "src/main/java/com/agentic/shortener/link/UpdateLinkRequest.java",
+        "change" : "create"
+      }, {
+        "path" : "src/main/java/com/agentic/shortener/link/LinkService.java",
+        "change" : "modify"
+      }, {
+        "path" : "src/main/java/com/agentic/shortener/link/LinkController.java",
+        "change" : "modify"
+      }, {
+        "path" : "src/main/java/com/agentic/shortener/analytics/LinkStats.java",
+        "change" : "modify"
+      }, {
+        "path" : "src/main/java/com/agentic/shortener/analytics/AnalyticsService.java",
+        "change" : "modify"
+      }, {
+        "path" : "src/test/java/com/agentic/shortener/link/InvalidUrlCases.java",
+        "change" : "create"
+      }, {
+        "path" : "src/test/java/com/agentic/shortener/link/LinkUpdateIntegrationTest.java",
+        "change" : "create"
+      }, {
+        "path" : "src/test/java/com/agentic/shortener/link/LinkApiIntegrationTest.java",
+        "change" : "modify"
+      }, {
+        "path" : "src/test/java/com/agentic/shortener/analytics/AnalyticsIntegrationTest.java",
+        "change" : "modify"
+      } ]
+    }, {
+      "id" : "T2",
+      "approach" : "RedirectController.redirect already returns HttpStatus.FOUND (302) with CacheControl.noStore(), and there is no 301 path in the codebase. No production change is needed, so RedirectController.java is not modified. Add an integration test that asserts 302, Location == target and Cache-Control contains no-store for an active link (AC10). Extend it to cover update-then-redirect with a warmed cache: redirect once, PATCH, redirect again, expect the new Location (AC2). Also assert that a deactivated link's redirect response is identical before and after a PATCH (AC11).",
+      "files" : [ {
+        "path" : "src/test/java/com/agentic/shortener/redirect/RedirectIntegrationTest.java",
+        "change" : "create"
+      } ]
+    } ],
+    "risks" : [ {
+      "risk" : "Stale redirect: evicting inside the transaction lets a concurrent redirect re-cache the old row before commit, so redirects to A continue after PATCH returns.",
+      "mitigation" : "Evict again in TransactionSynchronization.afterCommit, before the controller returns. A test warms the cache, then updates and redirects."
+    }, {
+      "risk" : "If UpdateLinkRequest uses @Valid, bean validation and JSON parsing run before adminKeyGuard.require. A request with a missing key and a bad body would then get 400 instead of the auth error.",
+      "mitigation" : "Use @Valid only if CreateLinkRequest's error format depends on it. AC3/AC4 use valid bodies. Document the ordering. Otherwise rely solely on UrlValidator inside the service, after the auth check."
+    }, {
+      "risk" : "The error format diverges from creation for some invalid URLs.",
+      "mitigation" : "Reuse the same UrlValidator and the same annotations, and run the shared InvalidUrlCases provider against both endpoints, comparing status and body."
+    }, {
+      "risk" : "Adding record components to LinkStats or LinkResponse breaks existing constructor call sites or tests.",
+      "mitigation" : "Update all call sites in the same change, and run the full suite (NF5)."
+    }, {
+      "risk" : "The migration column type is inconsistent with created_at, causing timezone drift in updatedAt.",
+      "mitigation" : "Copy the exact type from V1. Assert the ISO-8601 UTC equality against MutableClock (AC7/AC8)."
+    }, {
+      "risk" : "Multi-instance deployments with a local cache would not see the eviction on other nodes.",
+      "mitigation" : "This is the same limitation the existing deactivate flow has, and it is out of scope. Flag it if the cache provider in application.yml is per-node."
+    } ],
+    "decisions" : [ {
+      "decision" : "Use PATCH /api/v1/links/{code} with body {\"url\": ...} on LinkController.",
+      "rationale" : "It is the same resource path and controller as DELETE (deactivation) and reuses AdminKeyGuard.HEADER, and the field name matches CreateLinkRequest (A1).",
+      "alternatives" : [ "PUT /api/v1/links/{code}", "POST /api/v1/links/{code}/target", "A separate /api/admin namespace" ]
+    }, {
+      "decision" : "Validate the URL in LinkService with UrlValidator.validate before loading or mutating the entity, all inside one @Transactional method.",
+      "rationale" : "This gives identical validation to creation (F3), no partial writes (F9) and atomic persistence of url plus updated_at (NF1).",
+      "alternatives" : [ "Validate in the controller", "A bulk JPQL UPDATE query" ]
+    }, {
+      "decision" : "Last-write-wins without optimistic locking.",
+      "rationale" : "NF3 explicitly requires last-write-wins with no 500 errors. @Version would raise OptimisticLockException and would also change deactivation semantics.",
+      "alternatives" : [ "Add @Version and return 409", "SELECT ... FOR UPDATE" ]
+    }, {
+      "decision" : "Evict the cache in-transaction and again afterCommit, rather than putting the new value into the cache.",
+      "rationale" : "Eviction reuses the existing LinkResolver.evict contract, and the after-commit pass closes the race window that @CachePut-before-commit would still leave open.",
+      "alternatives" : [ "@CachePut with the new ResolvedLink", "Disable the cache" ]
+    }, {
+      "decision" : "Expose updatedAt in LinkResponse and LinkStats (plus url in LinkStats).",
+      "rationale" : "F8/AC9 require it wherever link metadata is returned, and adding nullable fields is backward compatible.",
+      "alternatives" : [ "Only in the PATCH response", "A separate metadata endpoint" ]
+    }, {
+      "decision" : "Make no production change for T2 and add regression tests only.",
+      "rationale" : "RedirectController already emits 302 with no-store, so changing it would add risk with no benefit.",
+      "alternatives" : [ "Refactor redirect headers into a filter" ]
+    } ]
+  },
+  "inputTokens" : 12016,
+  "outputTokens" : 6870,
+  "latencyMillis" : 60019
+}

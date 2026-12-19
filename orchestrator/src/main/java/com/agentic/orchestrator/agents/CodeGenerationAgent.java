@@ -34,8 +34,26 @@ public class CodeGenerationAgent extends LlmAgent {
         String prompt = section("Task " + taskId + " (plan, design and the acceptance criteria it owns)", task)
                 + "## Current content of the files to modify\n" + sources;
         JsonNode answer = ask(ctx, prompt, 16000);
-        require(answer, "summary", "edits");
+        require(answer, "summary");
+        if (!answer.path("edits").isArray()) {
+            throw new AgentOutputException("missing required field 'edits' (an array; empty if nothing changes)");
+        }
         List<FileEdit> edits = edits(answer);
+        if (edits.isEmpty()) {
+            // A task may legitimately need no production change (seen live in scenario B: the design
+            // put the only file under src/test). That is acceptable only if the design names no
+            // src/main file for this task; otherwise an empty answer is a task left undone.
+            List<String> mainFiles = new java.util.ArrayList<>();
+            task.path("design").path("files").forEach(f -> {
+                String path = f.path("path").asText();
+                if (path.startsWith("src/main/")) {
+                    mainFiles.add(path);
+                }
+            });
+            if (!mainFiles.isEmpty()) {
+                throw new AgentOutputException("no edits, but the design changes " + String.join(", ", mainFiles));
+            }
+        }
         ObjectNode changes = Json.object().put("task", taskId).put("summary", answer.path("summary").asText());
         ArrayNode files = changes.putArray("files");
         edits.forEach(e -> files.addObject().put("path", e.path()).put("op", e.op()));

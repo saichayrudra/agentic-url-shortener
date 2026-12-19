@@ -1,0 +1,57 @@
+{
+  "task" : "T2",
+  "summary" : "Adds POST /api/v1/links/bulk. Over-size and empty requests are rejected with 400 invalid_request before any token is taken or row written. Each item is validated, rate-limited and created on its own, so one failed item does not undo the others. Items are only charged quota when they get created: tokens are taken right before creation and released if creation fails. Once quota runs out, that item and all later ones fail with rate_limited. Item errors use the same codes as the single-link endpoint via the new ErrorCodes class, and GlobalExceptionHandler now uses those constants with no behaviour change. The response counts are built from the results so they always match.",
+  "files" : [ {
+    "path" : "src/main/java/com/agentic/shortener/web/ErrorCodes.java",
+    "op" : "create"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/BulkCreateLinkRequest.java",
+    "op" : "create"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/BulkItemResult.java",
+    "op" : "create"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/BulkCreateLinkResponse.java",
+    "op" : "create"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/BulkLinkService.java",
+    "op" : "create"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkController.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkController.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkController.java",
+    "op" : "edit"
+  } ],
+  "editsHash" : "0738c17f6634a05b3b7e60efad53258939881ec32a3a1e89afef92af14846424"
+}

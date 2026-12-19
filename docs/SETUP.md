@@ -44,7 +44,7 @@ configuration: [`url-shortener/README.md`](../url-shortener/README.md).
 
 ```bash
 cd orchestrator
-mvn package                      # 62 unit and engine tests, builds target/orchestrator.jar
+mvn package                      # 66 unit and engine tests, builds target/orchestrator.jar
 mvn test -Pscenarios             # 5 end-to-end scenario runs with real Maven builds (~2 min)
 cd ..
 ```
@@ -126,8 +126,8 @@ Model choice: `ORCH_MODEL` (default `claude-opus-5-5`), `ORCH_FALLBACK_MODEL` (d
 is retried once at the 128,000-token ceiling instead of being resent unchanged. Authentication and configuration errors (401, 403, 400) stop the run at
 once; only timeouts, 408/409/429 and 5xx are retried.
 
-Live mode had not been run when this was written (no key was available in the build
-environment); see [ASSUMPTIONS.md](ASSUMPTIONS.md). A model's answers will differ from the
+Scenarios A and B have been run live; the results, including why each stopped, are in
+[docs/runs/live](runs/live/README.md). A model's answers will differ from the
 authored ones, so a live run may take other paths through the graph, which the engine is built
 to handle.
 

@@ -50,4 +50,12 @@ class ReplayLlmClientTest {
                     assertThat(e.retryable()).isFalse();
                 });
     }
+
+    @Test
+    void theSamePromptHashesTheSameOnEveryOs() {
+        // A recording made on Windows must replay on Linux and the other way round.
+        assertThat(Json.promptHash("sys\r\nline", "{\r\n  \"a\" : 1\r\n}"))
+                .isEqualTo(Json.promptHash("sys\nline", "{\n  \"a\" : 1\n}"));
+        assertThat(Json.pretty(Json.object().put("a", 1).put("b", 2))).doesNotContain("\r");
+    }
 }

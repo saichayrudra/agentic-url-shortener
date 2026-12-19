@@ -1,0 +1,16 @@
+{
+  "tasks" : [ {
+    "id" : "T1",
+    "title" : "Persist and expose updatedAt and add the admin PATCH endpoint to change a link's destination",
+    "dependsOn" : [ ],
+    "acceptanceCriteria" : [ "AC1", "AC3", "AC4", "AC5", "AC6", "AC7", "AC8", "AC9", "AC11" ],
+    "files" : [ "src/main/resources/db/migration/V3__add_links_updated_at.sql", "src/main/java/com/agentic/shortener/link/Link.java", "src/main/java/com/agentic/shortener/link/LinkResponse.java", "src/main/java/com/agentic/shortener/link/UpdateLinkRequest.java", "src/main/java/com/agentic/shortener/link/LinkService.java", "src/main/java/com/agentic/shortener/link/LinkController.java", "src/main/java/com/agentic/shortener/link/LinkRepository.java", "src/main/java/com/agentic/shortener/link/LinkResolver.java", "src/main/java/com/agentic/shortener/analytics/LinkStats.java", "src/main/java/com/agentic/shortener/analytics/StatsController.java" ]
+  }, {
+    "id" : "T2",
+    "title" : "Make all redirects 302 with Cache-Control: no-store",
+    "dependsOn" : [ ],
+    "acceptanceCriteria" : [ "AC2", "AC10" ],
+    "files" : [ "src/main/java/com/agentic/shortener/redirect/RedirectController.java" ]
+  } ],
+  "sequencingRationale" : "T1 covers the schema change, entity, service, update endpoint and metadata responses. These pieces share types (Link, LinkResponse) and must ship together. T2 only changes the redirect response status and headers in RedirectController, so it can run in parallel. AC2 relies on both tasks: T1 supplies the immediate visibility of the new destination (including cache eviction in LinkResolver) and T2 supplies the 302 and no-store headers."
+}

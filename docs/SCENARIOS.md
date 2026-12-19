@@ -12,7 +12,9 @@ engine. Everything around them is real: gates, policy checks, approvals, git che
 rollbacks, re-planning, and every compile and test run is a real Maven build of the
 url-shortener. Running with `--mode live` replaces the recordings with the model, and
 `scripts/record-live.ps1` / `scripts/record-live.sh` records all three live (see
-[SETUP.md](SETUP.md#live-and-record-modes)).
+[SETUP.md](SETUP.md#live-and-record-modes)). A and B have been run live; see
+[docs/runs/live](runs/live/README.md) for what the model did differently and why each live run
+stopped safely.
 
 **Injected faults.** Two of the runs contain deliberate defects, labelled as such in
 `scenario.yaml` and on the third line of each console log:

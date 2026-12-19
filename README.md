@@ -25,7 +25,7 @@ or step by step:
 
 ```bash
 (cd url-shortener && mvn test && mvn spring-boot:run -Dspring-boot.run.profiles=local)   # the service on :8080
-(cd orchestrator && mvn package)                               # engine + 62 tests
+(cd orchestrator && mvn package)                               # engine + 66 tests
 java -jar orchestrator/target/orchestrator.jar run --scenario scenarios/B-brownfield
 java -jar orchestrator/target/orchestrator.jar run --scenario scenarios/C-ambiguous --decisions manual
 ```
@@ -57,9 +57,11 @@ No API key was available, so the agents' answers in `scenarios/` were written of
 labelled `provenance: authored-offline` in every recording and every audit event. Everything
 else is real: gates, policies, approvals, git checkpoints and rollbacks, re-planning, and every
 compile and test run (real Maven builds of the service). `--mode live` and `--mode record` call
-the Anthropic API instead; they are wired but had not been exercised when this was written.
-`scripts/record-live.ps1` (Windows) or `scripts/record-live.sh` records A, B and C live in one
-command, reading the key only from the environment (see [Setup](docs/SETUP.md#live-and-record-modes)).
+the Anthropic API instead. Scenarios A and B were also run live against `claude-opus-5-5`
+([docs/runs/live](docs/runs/live/README.md)). None of the live runs reached a release: each
+stopped safely, and what stopped them (truncated answers, an empty-edit validator bug, a
+cross-platform prompt-hash bug, and finally an exhausted API credit) is written up there with
+the fixes. Scenario C's evidence is the authored replay.
 
 ## Documentation
 

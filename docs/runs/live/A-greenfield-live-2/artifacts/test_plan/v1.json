@@ -1,0 +1,52 @@
+{
+  "mappings" : [ {
+    "ac" : "AC1",
+    "tests" : [ "com.agentic.shortener.link.BulkLinkApiIntegrationTest#threeValidItemsAreCreatedInOrderAndRedirectLikeSingleLinks" ]
+  }, {
+    "ac" : "AC2",
+    "tests" : [ "com.agentic.shortener.link.BulkLinkApiIntegrationTest#invalidUrlItemFailsWithSingleEndpointCodeOthersCreated" ]
+  }, {
+    "ac" : "AC3",
+    "tests" : [ "com.agentic.shortener.link.BulkLinkApiIntegrationTest#unusedCustomAliasIsCreated" ]
+  }, {
+    "ac" : "AC4",
+    "tests" : [ "com.agentic.shortener.link.BulkLinkApiIntegrationTest#existingAliasFailsWithConflictAndExistingLinkUnchanged" ]
+  }, {
+    "ac" : "AC5",
+    "tests" : [ "com.agentic.shortener.link.BulkLinkApiIntegrationTest#malformedAliasFailsWithSingleEndpointCodeOthersCreated" ]
+  }, {
+    "ac" : "AC6",
+    "tests" : [ "com.agentic.shortener.link.BulkLinkApiIntegrationTest#duplicateAliasWithinBatchFirstWins", "com.agentic.shortener.link.BulkLinkApiIntegrationTest#concurrentSingleAndBatchForSameAliasCreateExactlyOneLink" ]
+  }, {
+    "ac" : "AC7",
+    "tests" : [ "com.agentic.shortener.link.BulkLinkApiIntegrationTest#hundredValidItemsAllSucceed" ]
+  }, {
+    "ac" : "AC8",
+    "tests" : [ "com.agentic.shortener.link.BulkLinkApiIntegrationTest#hundredAndOneItemsRejectedWith400" ]
+  }, {
+    "ac" : "AC9",
+    "tests" : [ "com.agentic.shortener.link.BulkLinkApiIntegrationTest#emptyItemListRejectedWith400" ]
+  }, {
+    "ac" : "AC10",
+    "tests" : [ "com.agentic.shortener.link.BulkLinkApiIntegrationTest#malformedBodiesRejectedWith400" ]
+  }, {
+    "ac" : "AC11",
+    "tests" : [ "com.agentic.shortener.link.BulkLinkApiIntegrationTest#quotaOfNWithNPlus3ItemsCreatesFirstNAndRateLimitsRest", "com.agentic.shortener.link.BulkLinkRateLimitIntegrationTest#remainingQuotaNWithNPlus3ItemsCreatesExactlyN" ]
+  }, {
+    "ac" : "AC12",
+    "tests" : [ "com.agentic.shortener.link.BulkLinkApiIntegrationTest#exhaustedQuotaFailsAllItemsWithRateLimit", "com.agentic.shortener.link.BulkLinkRateLimitIntegrationTest#exhaustedCallerGetsAllItemsRateLimited" ]
+  }, {
+    "ac" : "AC13",
+    "tests" : [ "com.agentic.shortener.link.BulkLinkRateLimitIntegrationTest#bulkAndSingleShareTheSameQuota" ]
+  }, {
+    "ac" : "AC14",
+    "tests" : [ "com.agentic.shortener.link.BulkLinkApiIntegrationTest#abuseRejectedDestinationFailsWithIdenticalCode" ]
+  }, {
+    "ac" : "AC15",
+    "tests" : [ "com.agentic.shortener.link.BulkLinkApiIntegrationTest#authenticationParityWithSingleEndpoint" ]
+  }, {
+    "ac" : "AC16",
+    "tests" : [ "com.agentic.shortener.link.BulkLinkApiIntegrationTest#everyResponseHasOneResultPerItemWithExclusiveData", "com.agentic.shortener.link.BulkLinkApiIntegrationTest#allItemsFailingStillReturns200" ]
+  } ],
+  "strategy" : "These are black-box integration tests against the API contract in the design (POST /api/v1/links/batch, results[].index/status/link/errorCode/message), spread over three classes.\n\n1) BulkLinkApiIntegrationTest replaces CreateLinkQuota (the shared quota bean from the design) with a Mockito mock. Functional tests (AC1-AC10, AC14-AC16 and the NF4 concurrency check) then do not depend on the test profile's real rate-limit capacity, which may be far below 100 and would make AC7 impossible. The same mock gives exact control of remaining quota for AC11 and AC12: tryAcquire returns 0 N times, then a retry-after value.\n\n2) BulkLinkRateLimitIntegrationTest uses the real, unmocked quota from end to end. It first finds the bucket capacity with a throwaway caller IP and records the single endpoint's real 429 error code. It then checks AC11, AC12 and AC13 against the same bucket the single endpoint uses. Each test uses its own remote address, so buckets never interfere.\n\n3) Error-code parity (AC2, AC4, AC5, AC6, AC11-AC14) is checked by sending the same input to POST /api/v1/links and comparing codes, not by hard-coding literals. For AC14 the test picks whichever abuse candidate the single endpoint actually rejects.\n\n4) Row counts come from LinkRepository.count(). Persistence and resolvability come from following each returned shortUrl through the real redirect, compared with a link created through the single endpoint.\n\n5) Every HTTP 200 bulk response is checked against the AC16 invariant.\n\n6) Request and response field names are not guessed. The test reads the CreateLinkRequest record components at runtime and looks up LinkResponse fields from a list of common names."
+}

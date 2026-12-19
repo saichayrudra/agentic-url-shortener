@@ -5,7 +5,7 @@ Three layers, each answering a different question.
 | Layer | Question | Where | Count | Runtime |
 |---|---|---|---|---|
 | Service tests | Does the URL shortener behave as specified, including failure paths? | `url-shortener/src/test` | 55 | ~15 s |
-| Orchestrator unit and engine tests | Do the graph, gates, policy, router, audit, metrics and workspace behave correctly, including every governance path? | `orchestrator/src/test` (default) | 62 | ~10 s |
+| Orchestrator unit and engine tests | Do the graph, gates, policy, router, audit, metrics and workspace behave correctly, including every governance path? | `orchestrator/src/test` (default) | 66 | ~10 s |
 | End-to-end scenarios | Does the whole system turn requirements into a verified change on the real codebase? | `orchestrator/src/test/.../scenario` (`-Pscenarios`) | 5 runs | ~2 min |
 
 All counts are from the last local run on this branch, and CI runs all three layers.
@@ -40,7 +40,8 @@ All counts are from the last local run on this branch, and CI runs all three lay
 | `WorkspaceTest` | copying without build output, apply and commit, failed edits leave the workspace untouched, ambiguous edits refused, path escapes refused, revert of exactly one commit |
 | `OrchestratorTest` | the engine with fake agents and a fake build: happy path with parallel tasks, route-back recovery, convergence safe stop, pause and resume, clarification, amendment with selective re-plan, rejection making an approval stale, policy safe stop, documentation fallback, timeout, a hung build that ignores interrupts (the run safe-stops within seconds instead of freezing) |
 | `MavenBuildRunnerTest` | the child build gets only allowlisted environment variables (no API keys), a hanging process is killed at its timeout, compile errors parsed from Unix and Windows paths, surefire parsing |
-| `ReplayLlmClientTest` | a matching prompt hash replays, a different one is refused as RECORDING_STALE, authored answers are `unverified` |
+| `ReplayLlmClientTest` | a matching prompt hash replays, a different one is refused as RECORDING_STALE, authored answers are `unverified`, the same prompt hashes the same on Windows and Linux |
+| `AnthropicErrorClassificationTest` | auth, billing and request errors stop the run; overload and server errors retry, including errors that arrive inside a stream |
 | `GatesTest` | entry and exit gates pass and fail on the right evidence, and failures point at the owning criterion |
 | `AgentOutputValidationTest` | malformed or incomplete agent output is rejected before it reaches the workspace |
 
@@ -70,8 +71,10 @@ test actually ran and passed in the surefire results. The mapping is in each run
 
 ## What is not tested
 
-- Live LLM mode against the real API (no key was available in the build environment). The
-  client code compiles and is wired, but has not been exercised yet; `scripts/record-live.*`
-  is the one-command way to do it. See [ASSUMPTIONS.md](ASSUMPTIONS.md).
+- Live LLM mode has no automated test (it needs a key and costs money). It was exercised by
+  hand: scenarios A and B ran live against the API ([docs/runs/live](runs/live/README.md)),
+  and every defect those runs found now has a unit test (`AnthropicErrorClassificationTest`,
+  the empty-edit case in `AgentOutputValidationTest`, the cross-OS hash case in
+  `ReplayLlmClientTest`, the `/C:/` path case in `MavenBuildRunnerTest`). See [ASSUMPTIONS.md](ASSUMPTIONS.md).
 - Load and soak behaviour of the shortener (rate limiter, click queue under sustained load).
 - PostgreSQL itself; migrations are written for it but tests use H2 in PostgreSQL mode.

@@ -27,7 +27,7 @@
 | Claim | Evidence |
 |---|---|
 | The service meets its contract | 55 tests pass (`mvn test` in `url-shortener/`) |
-| The engine's mechanisms work, including failure paths | 62 unit and engine tests pass (`mvn package` in `orchestrator/`) |
+| The engine's mechanisms work, including failure paths | 66 unit and engine tests pass (`mvn package` in `orchestrator/`) |
 | The whole system works end to end | 5 scenario runs pass as assertions (`mvn test -Pscenarios`) |
 | A: requirement to released feature | [run](runs/A-greenfield/report.md): 2 dependent tasks, 59 tests green, GO |
 | B: brownfield change with governance and recovery | [run](runs/B-brownfield/report.md): design rejected then revised, migration approved, real regression caught, route-back with rollback, 58 tests green, MTTR 12.5 s |
@@ -39,7 +39,7 @@
 
 | Item | Status | Suggested next step |
 |---|---|---|
-| Live model runs | Not run yet: no API key in the build environment. Recordings are authored offline and labelled so. | `scripts/record-live.ps1` (or `.sh`) records A, B and C live, with C approved by hand at the console; commit `scenarios` and `docs/runs/live`, then compare the paths taken with the authored runs. |
+| Live model runs | A (twice) and B were run live with `claude-opus-5-5` on Windows, with the person answering and approving at the console ([evidence](runs/live/README.md)). None reached a release: each stopped safely. The live runs found four engine defects (output budget, empty-edit validation, stream error classification, cross-platform prompt hashes), all fixed with tests. C was not run live (API credit ran out). | Re-record A, B and C with the fixes and some API credit: `scripts/record-live.ps1 -Name ... ` ; compare the paths taken with the authored runs. |
 | LLM client code | Compiles and is wired, no automated test against the API | Smoke test in CI behind a secret. |
 | Flaky-test handling in the router | Missing (one flaky test was found and fixed by hand) | Re-run failures once before routing. |
 | Semantic code review | Review is rule-based | Advisory LLM reviewer feeding a human checkpoint. |

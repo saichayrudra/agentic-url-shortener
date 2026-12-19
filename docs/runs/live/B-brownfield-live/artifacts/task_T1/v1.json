@@ -1,0 +1,79 @@
+{
+  "task" : {
+    "id" : "T1",
+    "title" : "Persist and expose updatedAt and add the admin PATCH endpoint to change a link's destination",
+    "dependsOn" : [ ],
+    "acceptanceCriteria" : [ "AC1", "AC3", "AC4", "AC5", "AC6", "AC7", "AC8", "AC9", "AC11" ],
+    "files" : [ "src/main/resources/db/migration/V3__add_links_updated_at.sql", "src/main/java/com/agentic/shortener/link/Link.java", "src/main/java/com/agentic/shortener/link/LinkResponse.java", "src/main/java/com/agentic/shortener/link/UpdateLinkRequest.java", "src/main/java/com/agentic/shortener/link/LinkService.java", "src/main/java/com/agentic/shortener/link/LinkController.java", "src/main/java/com/agentic/shortener/link/LinkRepository.java", "src/main/java/com/agentic/shortener/link/LinkResolver.java", "src/main/java/com/agentic/shortener/analytics/LinkStats.java", "src/main/java/com/agentic/shortener/analytics/StatsController.java" ]
+  },
+  "design" : {
+    "id" : "T1",
+    "approach" : "(1) Add V3 migration with a nullable updated_at column, using the same SQL type as created_at in V1. (2) Link: add the updatedAt field and getter, plus method changeTarget(String newUrl, Instant now) that sets targetUrl and updatedAt unconditionally (A5: a same-URL update still refreshes updatedAt). The method does not touch active, deactivatedAt or expiresAt (A4, A7). (3) Create record UpdateLinkRequest(String url) with exactly the same bean-validation annotations CreateLinkRequest puts on url. If CreateLinkRequest has none, it has none either. (4) LinkResponse: append 'Instant updatedAt' and populate it in from(). (5) LinkService.updateTarget(String code, String url), annotated @Transactional: call urlValidator.validate(url) first, so an invalid URL changes nothing. Then findByCode or throw LinkNotFoundException (404, no insert). Capture oldUrl, call link.changeTarget(validated, clock.instant()), then repository.saveAndFlush. Call resolver.evict(code) and also register TransactionSynchronizationManager afterCommit → resolver.evict(code). Log at the same logger level as admin actions, e.g. log.info(\"link target changed code={} old={} new={}\", ...), and never log the admin key. Return toResponse. Validation and lookup failures throw before any mutation, and the transaction rolls back on any exception (F9, NF1). Concurrency: no @Version, so each request does SELECT then UPDATE of the row; the database row lock serialises them and the last commit wins without exceptions (NF3). (6) LinkController: add @PatchMapping(\"/{code}\") update(@PathVariable code, @RequestHeader(name=AdminKeyGuard.HEADER, required=false) adminKey, body). Call adminKeyGuard.require(adminKey) as the first statement, exactly like deactivate, then service.updateTarget and return 200 with the body. Apply @Valid on the body only if CreateLinkRequest relies on annotations, so the error format matches creation. (7) LinkStats: add 'String url' and 'Instant updatedAt'. AnalyticsService fills them from the Link it loads. StatsController needs no change because it returns analytics.stats(). (8) LinkRepository and LinkResolver need no change: findByCode and evict already exist. This is a deliberate deviation from the planned file list. (9) Tests: extract the creation-invalid URL cases into a shared provider (InvalidUrlCases) used by both creation and update tests (AC5). Add LinkUpdateIntegrationTest using MutableClock covering AC1, AC3–AC9 and AC11, and assert DB state through LinkRepository after each failure case.",
+    "files" : [ {
+      "path" : "src/main/resources/db/migration/V3__add_links_updated_at.sql",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+      "change" : "modify"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/LinkResponse.java",
+      "change" : "modify"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/UpdateLinkRequest.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/LinkService.java",
+      "change" : "modify"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/LinkController.java",
+      "change" : "modify"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/analytics/LinkStats.java",
+      "change" : "modify"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/analytics/AnalyticsService.java",
+      "change" : "modify"
+    }, {
+      "path" : "src/test/java/com/agentic/shortener/link/InvalidUrlCases.java",
+      "change" : "create"
+    }, {
+      "path" : "src/test/java/com/agentic/shortener/link/LinkUpdateIntegrationTest.java",
+      "change" : "create"
+    }, {
+      "path" : "src/test/java/com/agentic/shortener/link/LinkApiIntegrationTest.java",
+      "change" : "modify"
+    }, {
+      "path" : "src/test/java/com/agentic/shortener/analytics/AnalyticsIntegrationTest.java",
+      "change" : "modify"
+    } ]
+  },
+  "acceptanceCriteria" : [ {
+    "id" : "AC1",
+    "text" : "Given an existing active link with code C pointing to URL A, when an admin sends the update request for C with the valid admin key and a valid new URL B, then the response is 200 and the body contains code C, destination B and a non-null 'updatedAt' timestamp. The database row for C has destination B, code C and a non-null updated_at."
+  }, {
+    "id" : "AC3",
+    "text" : "Given a link C pointing to A, when the update request is sent without the admin key, then the response matches the deactivation endpoint's response for a missing key (same status code and error format), and the destination in the database is still A with updated_at unchanged."
+  }, {
+    "id" : "AC4",
+    "text" : "Given a link C pointing to A, when the update request is sent with a wrong admin key, then the response matches the deactivation endpoint's response for an invalid key (same status code and error format), and the database is unchanged."
+  }, {
+    "id" : "AC5",
+    "text" : "For each URL that the creation endpoint rejects, the update endpoint for an existing link C rejects it with the same status code and error format, and the database is unchanged. The test set must include an empty string, a malformed URL, a URL with a disallowed scheme, and any other case already covered by the creation validation tests. The test should reuse the creation validation test cases."
+  }, {
+    "id" : "AC6",
+    "text" : "When the update request targets a code that does not exist, with a valid admin key and a valid URL, then the response is 404 and no row is created."
+  }, {
+    "id" : "AC7",
+    "text" : "Given a newly created link that has never been updated, its updated_at is NULL in the database and 'updatedAt' is null in API responses. After a successful update at server time T, 'updatedAt' equals T, within the precision of the test clock, in UTC ISO-8601 format."
+  }, {
+    "id" : "AC8",
+    "text" : "Given a link updated at time T1, when it is updated again at time T2 > T1, then the destination is the second URL and 'updatedAt' equals T2."
+  }, {
+    "id" : "AC9",
+    "text" : "Where the API exposes a link details or stats response, the response for an updated link includes the current destination and the 'updatedAt' value matching the database."
+  }, {
+    "id" : "AC11",
+    "text" : "Given a deactivated link C, when an admin successfully updates its destination, then the response is 200 and the destination and updated_at change. The link remains deactivated: the redirect endpoint for C returns the same response as before the update for a deactivated link."
+  } ],
+  "constraints" : [ "NF1: The update is atomic. The destination URL and the 'last updated' timestamp are persisted in the same transaction.", "NF2: Schema changes, such as a new nullable 'updated_at' column, are delivered as a versioned migration using the project's existing migration tool. Existing rows stay valid.", "NF3: Concurrent updates to the same link follow last-write-wins semantics. Neither request causes a 500 error and no data is corrupted.", "NF4: The admin key is never logged. Successful destination changes are logged with the code, the old URL and the new URL, at the level used for other admin actions such as deactivation.", "NF5: Existing behaviour of creation, redirect (apart from the 301→302 change in F6), deactivation and stats endpoints is not affected. Existing automated tests continue to pass." ]
+}
