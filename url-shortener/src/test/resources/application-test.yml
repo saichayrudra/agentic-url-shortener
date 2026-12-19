@@ -1,0 +1,8 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:shortener-${random.uuid};MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+shortener:
+  admin-api-key: test-admin-key
+  rate-limit:
+    capacity: 1000
+    refill-per-minute: 1000
