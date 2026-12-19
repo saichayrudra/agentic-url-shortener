@@ -51,7 +51,11 @@ jobs:
       - name: Validate graph
         run: java -jar orchestrator/target/orchestrator.jar validate-graph
       - name: record-live.ps1 argument parsing (Windows PowerShell, as users run it)
-        shell: cmd
+        shell: powershell
         run: |
-          powershell -ExecutionPolicy Bypass -File scripts\record-live.ps1 -Name ci -Only A,c -CheckOnly | findstr /x /c:"scenarios: A C" || exit /b 1
-          powershell -ExecutionPolicy Bypass -File scripts\record-live.ps1 -Name ci -CheckOnly | findstr /x /c:"scenarios: A B C" || exit /b 1
+          foreach ($case in @(@{ Args = @("-Only", "A,c"); Want = "scenarios: A C" },
+                              @{ Args = @();              Want = "scenarios: A B C" })) {
+            $out = (powershell -ExecutionPolicy Bypass -File scripts\record-live.ps1 -Name ci @($case.Args) -CheckOnly | Out-String).Trim()
+            Write-Host "got: [$out]"
+            if ($LASTEXITCODE -ne 0 -or $out -ne $case.Want) { throw "expected [$($case.Want)]" }
+          }

@@ -19,7 +19,7 @@ param(
 )
 $ErrorActionPreference = "Stop"
 # Show the run's UTF-8 symbols correctly in Windows PowerShell
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false   # no BOM in redirected output
 Set-Location (Join-Path $PSScriptRoot "..")
 
 # -Only accepts "A,C", "A C" or A,C: with -File, PowerShell passes "A,C" as one string, so split it here.
