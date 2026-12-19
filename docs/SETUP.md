@@ -115,8 +115,14 @@ different prompt, the node stops with RECORDING_STALE and asks you to re-record,
 can never pass off an answer to an old prompt as current. The authored recordings have no
 hash (they were written by hand) and the run says so on its second line.
 
+To record only some scenarios, pass `-Only A` (PowerShell) or `A` as an extra argument
+(bash). A repeat recording keeps the earlier run's evidence (it is exported as `-live-2`, ...),
+but replaces that scenario's recorded answers.
+
 Model choice: `ORCH_MODEL` (default `claude-opus-5-5`), `ORCH_FALLBACK_MODEL` (default
-`claude-opus-4-8`). Authentication and configuration errors (401, 403, 400) stop the run at
+`claude-opus-4-8`). Responses are streamed with an output budget of at least 64,000 tokens
+(`ORCH_MAX_TOKENS`), because adaptive thinking spends from the same budget; a truncated answer
+is retried once at the 128,000-token ceiling instead of being resent unchanged. Authentication and configuration errors (401, 403, 400) stop the run at
 once; only timeouts, 408/409/429 and 5xx are retried.
 
 Live mode had not been run when this was written (no key was available in the build

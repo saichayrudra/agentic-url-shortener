@@ -19,7 +19,8 @@ for key in $ONLY; do
     C) dir=C-ambiguous;  decisions=manual ;;
     *) echo "unknown scenario $key" >&2; exit 1 ;;
   esac
-  id=$dir-live
+  id=$dir-live; n=2   # keep earlier evidence: a second recording gets -live-2, -live-3, ...
+  while [ -e "docs/runs/live/$id" ]; do id=$dir-live-$n; n=$((n+1)); done
   rm -rf "runs-live/$id"
   set +e
   java -jar "$JAR" run --scenario "scenarios/$dir" --mode record --runs runs-live --run-id "$id" \

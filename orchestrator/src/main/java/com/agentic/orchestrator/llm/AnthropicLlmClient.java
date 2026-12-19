@@ -3,10 +3,13 @@ package com.agentic.orchestrator.llm;
 import com.agentic.orchestrator.util.Json;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
+import com.anthropic.core.http.StreamResponse;
 import com.anthropic.errors.AnthropicServiceException;
 import com.anthropic.errors.RateLimitException;
+import com.anthropic.helpers.MessageAccumulator;
 import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
+import com.anthropic.models.messages.RawMessageStreamEvent;
 import com.anthropic.models.messages.StopReason;
 import java.util.stream.Collectors;
 
@@ -19,15 +22,25 @@ public class AnthropicLlmClient implements LlmClient {
 
     public static final String DEFAULT_MODEL = "claude-opus-5-5";
     public static final String DEFAULT_FALLBACK_MODEL = "claude-opus-4-8";
+    /** Output ceiling of the default models; the last resort when an answer is truncated. */
+    static final int MAX_OUTPUT_TOKENS = 128_000;
+    /**
+     * Minimum output budget per call. The agents' own limits size the visible answer, but adaptive
+     * thinking spends from the same budget, so a tight limit truncates long answers (it did for the
+     * testing agent in the first live run). Override with ORCH_MAX_TOKENS.
+     */
+    static final int DEFAULT_OUTPUT_BUDGET = 64_000;
 
     private final AnthropicClient client;
     private final String model;
     private final String fallbackModel;
+    private final int outputBudget;
 
-    public AnthropicLlmClient(String model, String fallbackModel) {
+    public AnthropicLlmClient(String model, String fallbackModel, int outputBudget) {
         this.client = AnthropicOkHttpClient.fromEnv();
         this.model = model;
         this.fallbackModel = fallbackModel;
+        this.outputBudget = Math.min(outputBudget, MAX_OUTPUT_TOKENS);
     }
 
     /** Fails fast, before any node runs, when no credentials are configured. */
@@ -40,7 +53,13 @@ public class AnthropicLlmClient implements LlmClient {
         }
         String model = System.getenv().getOrDefault("ORCH_MODEL", DEFAULT_MODEL);
         String fallback = System.getenv().getOrDefault("ORCH_FALLBACK_MODEL", DEFAULT_FALLBACK_MODEL);
-        return new AnthropicLlmClient(model, fallback);
+        int budget;
+        try {
+            budget = Integer.parseInt(System.getenv().getOrDefault("ORCH_MAX_TOKENS", String.valueOf(DEFAULT_OUTPUT_BUDGET)));
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("ORCH_MAX_TOKENS must be a whole number of tokens");
+        }
+        return new AnthropicLlmClient(model, fallback, budget);
     }
 
     @Override
@@ -48,13 +67,21 @@ public class AnthropicLlmClient implements LlmClient {
         long start = System.nanoTime();
         try {
             String used = model;
-            Message message = send(model, request);
-            if (message.stopReason().map(r -> r.equals(StopReason.REFUSAL)).orElse(false)) {
+            int budget = Math.max(request.maxTokens(), outputBudget);
+            Message message = send(model, request, budget);
+            if (stoppedFor(message, StopReason.REFUSAL)) {
                 used = fallbackModel;
-                message = send(fallbackModel, request);
+                message = send(fallbackModel, request, budget);
             }
-            if (message.stopReason().map(r -> r.equals(StopReason.MAX_TOKENS)).orElse(false)) {
-                throw new LlmException("response truncated at max_tokens", LlmException.Kind.TRANSIENT);
+            if (stoppedFor(message, StopReason.MAX_TOKENS) && budget < MAX_OUTPUT_TOKENS) {
+                // Sending the same request with the same limit cannot succeed (adaptive thinking also
+                // spends from this budget), so retry once at the model's output ceiling.
+                budget = MAX_OUTPUT_TOKENS;
+                message = send(used, request, budget);
+            }
+            if (stoppedFor(message, StopReason.MAX_TOKENS)) {
+                throw new LlmException("response truncated at max_tokens (" + budget
+                        + "); the answer is too long: split the work or return less", LlmException.Kind.TRANSIENT);
             }
             String text = message.content().stream()
                     .flatMap(b -> b.text().stream())
@@ -79,14 +106,23 @@ public class AnthropicLlmClient implements LlmClient {
         }
     }
 
-    private Message send(String modelId, LlmRequest request) {
+    private static boolean stoppedFor(Message message, StopReason reason) {
+        return message.stopReason().map(r -> r.equals(reason)).orElse(false);
+    }
+
+    /** Streams the response (large budgets must stream) and returns the assembled message. */
+    private Message send(String modelId, LlmRequest request, int maxTokens) {
         MessageCreateParams params = MessageCreateParams.builder()
                 .model(modelId)
-                .maxTokens(request.maxTokens())
+                .maxTokens(maxTokens)
                 .system(request.system())
                 .addUserMessage(request.prompt())
                 .build();
-        return client.messages().create(params);
+        MessageAccumulator accumulator = MessageAccumulator.create();
+        try (StreamResponse<RawMessageStreamEvent> stream = client.messages().createStreaming(params)) {
+            stream.stream().forEach(accumulator::accumulate);
+        }
+        return accumulator.message();
     }
 
     @Override

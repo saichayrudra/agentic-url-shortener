@@ -16,6 +16,8 @@ param(
     [string[]]$Only = @("A", "B", "C")
 )
 $ErrorActionPreference = "Stop"
+# Show the run's UTF-8 symbols correctly in Windows PowerShell
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Set-Location (Join-Path $PSScriptRoot "..")
 
 if (-not $env:ANTHROPIC_API_KEY) {
@@ -41,7 +43,10 @@ $scenarios = @{
 $results = @()
 foreach ($key in $Only) {
     $s = $scenarios[$key]
+    # Keep earlier evidence: a second recording of the same scenario gets -live-2, -live-3, ...
     $id = "$($s.Dir)-live"
+    $n = 2
+    while (Test-Path "docs/runs/live/$id") { $id = "$($s.Dir)-live-$n"; $n++ }
     $runDir = Join-Path $runs $id
     if (Test-Path $runDir) { Remove-Item -Recurse -Force $runDir }
     Write-Host ""
