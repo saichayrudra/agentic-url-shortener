@@ -44,7 +44,7 @@ configuration: [`url-shortener/README.md`](../url-shortener/README.md).
 
 ```bash
 cd orchestrator
-mvn package                      # 66 unit and engine tests, builds target/orchestrator.jar
+mvn package                      # 61 unit and engine tests, builds target/orchestrator.jar
 mvn test -Pscenarios             # 5 end-to-end scenario runs with real Maven builds (~2 min)
 cd ..
 ```

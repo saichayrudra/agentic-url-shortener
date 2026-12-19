@@ -28,7 +28,7 @@ or step by step:
 
 ```bash
 (cd url-shortener && mvn test && mvn spring-boot:run -Dspring-boot.run.profiles=local)   # the service on :8080
-(cd orchestrator && mvn package)                               # engine + 66 tests
+(cd orchestrator && mvn package)                               # engine + 61 tests
 java -jar orchestrator/target/orchestrator.jar run --scenario scenarios/B-brownfield
 java -jar orchestrator/target/orchestrator.jar run --scenario scenarios/C-ambiguous --decisions manual
 ```
@@ -51,7 +51,7 @@ Without the `local` profile the service refuses to start until `SHORTENER_ADMIN_
 | Suite | Count | Command |
 |---|---|---|
 | URL shortener unit and integration tests | 55 | `mvn test` in `url-shortener/` |
-| Orchestrator unit and engine tests | 66 | `mvn package` in `orchestrator/` |
+| Orchestrator unit and engine tests | 61 | `mvn package` in `orchestrator/` |
 | End-to-end scenario runs (real Maven builds inside each run) | 5 | `mvn test -Pscenarios` in `orchestrator/` |
 
 CI runs all three on Ubuntu and on Windows, and verifies every committed audit chain.

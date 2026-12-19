@@ -5,7 +5,7 @@ Three layers, each answering a different question.
 | Layer | Question | Where | Count | Runtime |
 |---|---|---|---|---|
 | Service tests | Does the URL shortener behave as specified, including failure paths? | `url-shortener/src/test` | 55 | ~15 s |
-| Orchestrator unit and engine tests | Do the graph, gates, policy, router, audit, metrics and workspace behave correctly, including every governance path? | `orchestrator/src/test` (default) | 66 | ~10 s |
+| Orchestrator unit and engine tests | Do the graph, gates, policy, router, audit, metrics and workspace behave correctly, including every governance path? | `orchestrator/src/test` (default) | 61 | ~10 s |
 | End-to-end scenarios | Does the whole system turn requirements into a verified change on the real codebase? | `orchestrator/src/test/.../scenario` (`-Pscenarios`) | 5 runs | ~2 min |
 
 All counts are from the last local run on this branch, and CI runs all three layers.
