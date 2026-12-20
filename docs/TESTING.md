@@ -72,9 +72,11 @@ test actually ran and passed in the surefire results. The mapping is in each run
 ## What is not tested
 
 - Live LLM mode has no automated test (it needs a key and costs money). It was exercised by
-  hand: scenarios A and B ran live against the API ([docs/runs/live](runs/live/README.md)),
-  and every defect those runs found now has a unit test (`AnthropicErrorClassificationTest`,
-  the empty-edit case in `AgentOutputValidationTest`, the cross-OS hash case in
-  `ReplayLlmClientTest`, the `/C:/` path case in `MavenBuildRunnerTest`). See [ASSUMPTIONS.md](ASSUMPTIONS.md).
+  hand: scenarios A and B each ran live twice against the API
+  ([docs/runs/live](runs/live/README.md)), and every defect those runs found now has a test
+  (`AnthropicErrorClassificationTest`, the empty-edit case in `AgentOutputValidationTest`, the
+  cross-OS hash case in `ReplayLlmClientTest`, the `/C:/` path case in `MavenBuildRunnerTest`,
+  and `OrchestratorTest.routeBackRevertsDependentTasksAtOnceNewestFirst`); the output-budget
+  fix is covered only by the second live A run, which had no truncations. See [ASSUMPTIONS.md](ASSUMPTIONS.md).
 - Load and soak behaviour of the shortener (rate limiter, click queue under sustained load).
 - PostgreSQL itself; migrations are written for it but tests use H2 in PostgreSQL mode.
