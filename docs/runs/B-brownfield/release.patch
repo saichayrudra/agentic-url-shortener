@@ -1,8 +1,8 @@
 diff --git a/README.md b/README.md
-index bc1b7ac..26d690b 100644
+index 7fa3ae2..67a7d7a 100644
 --- a/README.md
 +++ b/README.md
-@@ -16,6 +16,7 @@ SHORTENER_ADMIN_KEY=secret SHORTENER_BASE_URL=https://sho.rt mvn spring-boot:run
+@@ -19,6 +19,7 @@ the visitor salt is a placeholder (`InsecureDefaultsCheck`).
  |---|---|---|---|---|
  | POST | `/api/v1/links` | Create a link (`url`, optional `alias`, `expiresAt`) | 201 + `Location` | 400 `invalid_url`, `invalid_request`; 409 `alias_conflict`; 429 `rate_limited` |
  | GET | `/api/v1/links/{code}` | Link details and status | 200 | 404 `not_found` |
@@ -10,7 +10,7 @@ index bc1b7ac..26d690b 100644
  | DELETE | `/api/v1/links/{code}` | Deactivate (needs `X-Admin-Key`) | 204 | 401 `unauthorized`; 404 `not_found` |
  | GET | `/api/v1/links/{code}/stats?days=30` | Click analytics (needs `X-Admin-Key`) | 200 | 401, 404 |
  | GET | `/{code}` | Redirect | 302 | 404 `not_found`; 410 `gone` (expired or deactivated) |
-@@ -35,6 +36,9 @@ Errors are RFC 7807 problem documents with a stable `code` property.
+@@ -39,6 +40,9 @@ Errors are RFC 7807 problem documents with a stable `code` property.
  
  - Redirects read through a Caffeine cache (`LinkResolver`). Any write that changes what a
    code resolves to must evict that code.

@@ -1,0 +1,58 @@
+{
+  "runId" : "B-brownfield-live-2",
+  "outcome" : "SAFE_STOPPED",
+  "auditChainValid" : true,
+  "nodeExecutions" : 16,
+  "nodeSuccesses" : 9,
+  "nodeFailures" : 6,
+  "successRate" : 0.563,
+  "retries" : 2,
+  "routeBacks" : 3,
+  "retryRate" : 0.313,
+  "rollbacks" : 3,
+  "rollbackRate" : 0.188,
+  "replans" : 0,
+  "fallbacks" : 0,
+  "incidents" : 4,
+  "recoveredIncidents" : 2,
+  "mttrMillis" : 382086,
+  "incidentLog" : [ {
+    "nodeId" : "code_generation:T1",
+    "failureClass" : "PATCH_CONFLICT",
+    "openedAt" : "2026-12-19T23:54:33.104292Z",
+    "recoveredAt" : "2026-12-20T00:06:31.770449300Z",
+    "millis" : 718666
+  }, {
+    "nodeId" : "code_generation:T2",
+    "failureClass" : "AGENT_OUTPUT_INVALID",
+    "openedAt" : "2026-12-20T00:07:00.613051300Z",
+    "recoveredAt" : "2026-12-20T00:07:46.119032900Z",
+    "millis" : 45506
+  }, {
+    "nodeId" : "build_and_test",
+    "failureClass" : "COMPILE_TEST",
+    "openedAt" : "2026-12-20T00:08:07.236872200Z"
+  }, {
+    "nodeId" : "code_generation:T3",
+    "failureClass" : "COMPILE_MAIN",
+    "openedAt" : "2026-12-20T00:13:59.974408700Z"
+  } ],
+  "endToEndLatencyMillis" : 1474367,
+  "humanWaitMillis" : 763410,
+  "activeLatencyMillis" : 710957,
+  "approvalsRequested" : 4,
+  "approvalsStale" : 2,
+  "clarifications" : 1,
+  "llmCalls" : 13,
+  "inputTokens" : 89551,
+  "outputTokens" : 102740,
+  "executionsByAgent" : {
+    "architecture" : 1,
+    "build-test" : 2,
+    "code-generation" : 7,
+    "codebase-scan" : 1,
+    "planning" : 1,
+    "requirement-analysis" : 2,
+    "testing" : 2
+  }
+}

@@ -22,7 +22,7 @@
 | Re-planned nodes | 0 |
 | Incidents / recovered | 1 / 0 |
 | MTTR | n/a (nothing to recover) |
-| End-to-end latency | 26676 ms (26669 ms excluding 7 ms of human wait) |
+| End-to-end latency | 29417 ms (29407 ms excluding 10 ms of human wait) |
 | Approvals requested / stale | 3 / 0 |
 | LLM calls | 8 (0 in, 0 out tokens) |
 
@@ -55,6 +55,6 @@
 
 | Node | Failure | Opened | Recovered | Time to recover |
 |---|---|---|---|---|
-| build_and_test | TEST_FAILURE | 2026-12-19T03:09:33.180278691Z | not recovered |  |
+| build_and_test | TEST_FAILURE | 2026-12-20T00:28:45.318315040Z | not recovered |  |
 
 Files: `state.json` (execution record), `audit.jsonl` (hash-chained events), `metrics.json`, `artifacts/` (every versioned artifact), `release.patch` (when released).

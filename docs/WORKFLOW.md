@@ -106,8 +106,9 @@ The router is a rule table (`failure/FailureRouter.java`). Order of checks:
 AGENT_ERROR covers only transient model errors (timeouts, 408/409/429, 5xx, truncated
 answers); those are retried.
 
-Route-back reverts the target nodes' commits, re-runs them with the failure as feedback, and
-re-runs everything downstream. It is limited by the route-back budget.
+Route-back reverts, at once and newest first, the target nodes' commits and those of every code
+task built on a target, re-runs them (targets with the failure as feedback), and re-runs
+everything downstream. It is limited by the route-back budget.
 
 **Safe stop**: tag the current state `failed-<runId>` (kept for diagnosis), hard-reset the
 workspace to the baseline, persist the stop reason, and exit with code 2.

@@ -6,8 +6,8 @@ agents: replaying answers authored offline (not model output)
     -> ESCALATE_HUMAN [] (clarify)
   ? requirement_analysis needs clarification (APR-1)
   > requirement_analysis (attempt 2, replan)
-  ✓ requirement_analysis: 2 acceptance criteria, 0 open questions
   ✓ codebase_scan: 48 files, 5 endpoints, 33 test methods
+  ✓ requirement_analysis: 2 acceptance criteria, 0 open questions
   > planning (attempt 1, first)
   ✓ planning: 2 tasks
   > design (attempt 1, first)

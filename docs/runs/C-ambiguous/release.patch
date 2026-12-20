@@ -1,8 +1,8 @@
 diff --git a/README.md b/README.md
-index bc1b7ac..436b62d 100644
+index 7fa3ae2..0cc24fd 100644
 --- a/README.md
 +++ b/README.md
-@@ -14,11 +14,11 @@ SHORTENER_ADMIN_KEY=secret SHORTENER_BASE_URL=https://sho.rt mvn spring-boot:run
+@@ -17,11 +17,11 @@ the visitor salt is a placeholder (`InsecureDefaultsCheck`).
  
  | Method | Path | Purpose | Success | Errors (`code`) |
  |---|---|---|---|---|
@@ -16,8 +16,8 @@ index bc1b7ac..436b62d 100644
  
  Errors are RFC 7807 problem documents with a stable `code` property.
  
-@@ -30,6 +30,7 @@ Errors are RFC 7807 problem documents with a stable `code` property.
- | `shortener.admin-api-key` | `SHORTENER_ADMIN_KEY` | `change-me-admin-key` (override it) |
+@@ -34,6 +34,7 @@ Errors are RFC 7807 problem documents with a stable `code` property.
+ | `shortener.clicks.visitor-salt` | `SHORTENER_VISITOR_SALT` | `change-me-visitor-salt` (placeholder; startup fails outside `local`) |
  | `shortener.rate-limit.capacity` / `refill-per-minute` | | 20 / 20 per client IP |
  | `shortener.block-private-hosts` | | `true` |
 +| `shortener.denylist.domains` | | empty. Comma-separated domains; each also blocks its subdomains. Applies to new links and to redirects of existing ones |

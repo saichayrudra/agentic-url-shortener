@@ -10,9 +10,9 @@
   "requirementVersion" : 1,
   "status" : "SAFE_STOPPED",
   "stopReason" : "the same failure happened 2 times; rework is not converging",
-  "baselineCommit" : "e6993eef6ce6a03ca4e31572134b978a2383dbde",
-  "createdAt" : "2026-12-19T03:09:18.110623721Z",
-  "finishedAt" : "2026-12-19T03:09:44.831589156Z",
+  "baselineCommit" : "650a4bf54c41a4de2626c5bf32c03c4aeae76252",
+  "createdAt" : "2026-12-20T00:28:28.877236132Z",
+  "finishedAt" : "2026-12-20T00:28:58.350076099Z",
   "totalAttempts" : 11,
   "routeBacks" : 1,
   "llmCalls" : 8,
@@ -224,9 +224,9 @@
       "changedFiles" : [ ],
       "decisions" : [ "Use PATCH on the existing link resource" ],
       "degraded" : false,
-      "firstStartedAt" : "2026-12-19T03:09:18.192187338Z",
-      "startedAt" : "2026-12-19T03:09:18.192187338Z",
-      "finishedAt" : "2026-12-19T03:09:18.246738731Z"
+      "firstStartedAt" : "2026-12-20T00:28:28.979937906Z",
+      "startedAt" : "2026-12-20T00:28:28.979937906Z",
+      "finishedAt" : "2026-12-20T00:28:29.053170249Z"
     },
     "codebase_scan" : {
       "id" : "codebase_scan",
@@ -242,9 +242,9 @@
       "changedFiles" : [ ],
       "decisions" : [ ],
       "degraded" : false,
-      "firstStartedAt" : "2026-12-19T03:09:18.198026733Z",
-      "startedAt" : "2026-12-19T03:09:18.198026733Z",
-      "finishedAt" : "2026-12-19T03:09:18.257902234Z"
+      "firstStartedAt" : "2026-12-20T00:28:28.987914073Z",
+      "startedAt" : "2026-12-20T00:28:28.987914073Z",
+      "finishedAt" : "2026-12-20T00:28:29.066241730Z"
     },
     "planning" : {
       "id" : "planning",
@@ -263,9 +263,9 @@
       "changedFiles" : [ ],
       "decisions" : [ "Put the migration and the entity change in one task" ],
       "degraded" : false,
-      "firstStartedAt" : "2026-12-19T03:09:18.259509824Z",
-      "startedAt" : "2026-12-19T03:09:18.259509824Z",
-      "finishedAt" : "2026-12-19T03:09:18.266880228Z"
+      "firstStartedAt" : "2026-12-20T00:28:29.068375353Z",
+      "startedAt" : "2026-12-20T00:28:29.068375353Z",
+      "finishedAt" : "2026-12-20T00:28:29.078015930Z"
     },
     "design" : {
       "id" : "design",
@@ -288,9 +288,9 @@
       "lastFailure" : "rejected by tech-lead: Out of scope: no history table and no new entity. Add a nullable updated_at column on links and keep the change minimal.",
       "decisions" : [ "updated_at column only, no history table", "Evict after commit rather than inside a transaction" ],
       "degraded" : false,
-      "firstStartedAt" : "2026-12-19T03:09:18.272209394Z",
-      "startedAt" : "2026-12-19T03:09:18.576854848Z",
-      "finishedAt" : "2026-12-19T03:09:18.805675114Z"
+      "firstStartedAt" : "2026-12-20T00:28:29.080599872Z",
+      "startedAt" : "2026-12-20T00:28:29.445559954Z",
+      "finishedAt" : "2026-12-20T00:28:29.716479282Z"
     },
     "code_generation" : {
       "id" : "code_generation",
@@ -322,13 +322,13 @@
       },
       "outputRefs" : [ "test_plan@v1#d39bcdabf09b" ],
       "approvalStatus" : "NOT_REQUIRED",
-      "appliedCommit" : "8dc941236742f0ff177f6f325daf8ddd60b3e77d",
+      "appliedCommit" : "ed9d4b6e99628b767e3120ec8d05baf3d50c0f0c",
       "changedFiles" : [ "src/test/java/com/agentic/shortener/link/UpdateLinkApiIntegrationTest.java" ],
       "decisions" : [ "Warm the cache before updating in the AC2 test" ],
       "degraded" : false,
-      "firstStartedAt" : "2026-12-19T03:09:18.812128557Z",
-      "startedAt" : "2026-12-19T03:09:18.812128557Z",
-      "finishedAt" : "2026-12-19T03:09:18.895479761Z"
+      "firstStartedAt" : "2026-12-20T00:28:29.725104570Z",
+      "startedAt" : "2026-12-20T00:28:29.725104570Z",
+      "finishedAt" : "2026-12-20T00:28:29.820109350Z"
     },
     "build_and_test" : {
       "id" : "build_and_test",
@@ -346,9 +346,9 @@
       "lastFailure" : "1 test(s) failed:\ncom.agentic.shortener.link.UpdateLinkApiIntegrationTest#redirectUsesTheNewDestinationImmediately: Response header 'Location' expected:<https://example.com/after> but was:<https://example.com/before>",
       "decisions" : [ ],
       "degraded" : false,
-      "firstStartedAt" : "2026-12-19T03:09:23.771443141Z",
-      "startedAt" : "2026-12-19T03:09:35.637293745Z",
-      "finishedAt" : "2026-12-19T03:09:44.766060031Z"
+      "firstStartedAt" : "2026-12-20T00:28:35.184779766Z",
+      "startedAt" : "2026-12-20T00:28:47.958236154Z",
+      "finishedAt" : "2026-12-20T00:28:58.288536569Z"
     },
     "code_review" : {
       "id" : "code_review",
@@ -410,13 +410,13 @@
       "outputRefs" : [ "code_changes:T1@v1#87b11ce038dd" ],
       "approvalStatus" : "APPROVED",
       "approvalId" : "APR-3",
-      "appliedCommit" : "0da578b6d2f0444cd7859a46914794a96f9640f0",
+      "appliedCommit" : "7d14763dd207be06b95931f4b680ee17274635da",
       "changedFiles" : [ "src/main/resources/db/migration/V3__add_link_updated_at.sql", "src/main/java/com/agentic/shortener/link/Link.java", "src/main/java/com/agentic/shortener/link/LinkResponse.java" ],
       "decisions" : [ "Nullable column without backfill" ],
       "degraded" : false,
-      "firstStartedAt" : "2026-12-19T03:09:18.811551863Z",
-      "startedAt" : "2026-12-19T03:09:18.811551863Z",
-      "finishedAt" : "2026-12-19T03:09:21.145471892Z"
+      "firstStartedAt" : "2026-12-20T00:28:29.724243881Z",
+      "startedAt" : "2026-12-20T00:28:29.724243881Z",
+      "finishedAt" : "2026-12-20T00:28:32.611342132Z"
     },
     "code_generation:T2" : {
       "id" : "code_generation:T2",
@@ -432,13 +432,13 @@
       },
       "outputRefs" : [ "code_changes:T2@v2#0f67d05200e3" ],
       "approvalStatus" : "NOT_REQUIRED",
-      "appliedCommit" : "643ae4b6f1668adb481029904f6876d0a71aa45a",
+      "appliedCommit" : "a52265a6a53f44a00c6489d2899133f79b63e514",
       "changedFiles" : [ "src/main/java/com/agentic/shortener/link/UpdateLinkRequest.java", "src/main/java/com/agentic/shortener/link/LinkService.java", "src/main/java/com/agentic/shortener/link/LinkController.java" ],
       "decisions" : [ "Treat the failure as a validation ordering problem" ],
       "degraded" : false,
-      "firstStartedAt" : "2026-12-19T03:09:21.147850512Z",
-      "startedAt" : "2026-12-19T03:09:33.259689829Z",
-      "finishedAt" : "2026-12-19T03:09:35.634363226Z"
+      "firstStartedAt" : "2026-12-20T00:28:32.615223877Z",
+      "startedAt" : "2026-12-20T00:28:45.406486957Z",
+      "finishedAt" : "2026-12-20T00:28:47.955476621Z"
     }
   },
   "approvals" : [ {
@@ -457,8 +457,8 @@
     "decidedBy" : "tech-lead",
     "comment" : "Out of scope: no history table and no new entity. Add a nullable updated_at column on links and keep the change minimal.",
     "source" : "scripted:human-decisions.yaml",
-    "requestedAt" : "2026-12-19T03:09:18.567479611Z",
-    "decidedAt" : "2026-12-19T03:09:18.571584767Z"
+    "requestedAt" : "2026-12-20T00:28:29.432521341Z",
+    "decidedAt" : "2026-12-20T00:28:29.438010895Z"
   }, {
     "id" : "APR-2",
     "nodeId" : "design",
@@ -475,8 +475,8 @@
     "decidedBy" : "tech-lead",
     "comment" : "Minimal schema change, cache eviction called out. Approved.",
     "source" : "scripted:human-decisions.yaml",
-    "requestedAt" : "2026-12-19T03:09:18.792300532Z",
-    "decidedAt" : "2026-12-19T03:09:18.794062539Z"
+    "requestedAt" : "2026-12-20T00:28:29.700535911Z",
+    "decidedAt" : "2026-12-20T00:28:29.702658680Z"
   }, {
     "id" : "APR-3",
     "nodeId" : "code_generation:T1",
@@ -491,8 +491,8 @@
     "decidedBy" : "dba",
     "comment" : "V3 is additive and nullable; safe for online migration.",
     "source" : "scripted:human-decisions.yaml",
-    "requestedAt" : "2026-12-19T03:09:18.825988236Z",
-    "decidedAt" : "2026-12-19T03:09:18.827650034Z"
+    "requestedAt" : "2026-12-20T00:28:29.744748820Z",
+    "decidedAt" : "2026-12-20T00:28:29.747088630Z"
   } ],
   "artifacts" : [ {
     "name" : "requirement_source",
@@ -500,97 +500,97 @@
     "sha256" : "576992b28e4f7b011b55e41d8d6b807a56c4f66c64eee77c60239e69dbd63ac3",
     "producer" : "human:B-brownfield",
     "file" : "artifacts/requirement_source/v1.json",
-    "createdAt" : "2026-12-19T03:09:18.152067093Z"
+    "createdAt" : "2026-12-20T00:28:28.928963619Z"
   }, {
     "name" : "requirements",
     "version" : 1,
     "sha256" : "5a03a2afaed0b275464c0839c11e8feab57ea71ddd9c19b84f3ec3fbdab9da90",
     "producer" : "requirement_analysis",
     "file" : "artifacts/requirements/v1.json",
-    "createdAt" : "2026-12-19T03:09:18.246708350Z"
+    "createdAt" : "2026-12-20T00:28:29.053017533Z"
   }, {
     "name" : "codebase_index",
     "version" : 1,
     "sha256" : "bcd9eceeac72acd347bb9f04f9365a367783e9cd6718315668a6420d52c04ef2",
     "producer" : "codebase_scan",
     "file" : "artifacts/codebase_index/v1.json",
-    "createdAt" : "2026-12-19T03:09:18.257882898Z"
+    "createdAt" : "2026-12-20T00:28:29.066206923Z"
   }, {
     "name" : "code_changes:T1",
     "version" : 1,
     "sha256" : "87b11ce038dda7b21267f55b9a0e88508b205248e9f728c8f5717c576a872949",
     "producer" : "code_generation:T1",
     "file" : "artifacts/code_changes_T1/v1.json",
-    "createdAt" : "2026-12-19T03:09:21.145296540Z"
+    "createdAt" : "2026-12-20T00:28:32.611230324Z"
   }, {
     "name" : "task_plan",
     "version" : 1,
     "sha256" : "835f5b910574887077f6f1ec8f8efbb71a42bcaafe4b08615bbe89176cac45e5",
     "producer" : "planning",
     "file" : "artifacts/task_plan/v1.json",
-    "createdAt" : "2026-12-19T03:09:18.266858590Z"
+    "createdAt" : "2026-12-20T00:28:29.077989469Z"
   }, {
     "name" : "code_changes:T2",
     "version" : 1,
     "sha256" : "27ad5389a5682c484e47ecb6f73253f000991e61b2d0dffe4b15f4fe3ee6911f",
     "producer" : "code_generation:T2",
     "file" : "artifacts/code_changes_T2/v1.json",
-    "createdAt" : "2026-12-19T03:09:23.769765172Z"
+    "createdAt" : "2026-12-20T00:28:35.182832621Z"
   }, {
     "name" : "code_changes:T2",
     "version" : 2,
     "sha256" : "0f67d05200e3736f0fba1d34ebded2d0d688b8325515b9702e6193c3a7a1b26d",
     "producer" : "code_generation:T2",
     "file" : "artifacts/code_changes_T2/v2.json",
-    "createdAt" : "2026-12-19T03:09:35.634318036Z"
+    "createdAt" : "2026-12-20T00:28:47.955424097Z"
   }, {
     "name" : "task:T2",
     "version" : 1,
     "sha256" : "dc70cb30b0b62e2aae7b8eac832df611284a4bdbed54a7ecf6de46f978dcbe58",
     "producer" : "design",
     "file" : "artifacts/task_T2/v1.json",
-    "createdAt" : "2026-12-19T03:09:18.808350099Z"
+    "createdAt" : "2026-12-20T00:28:29.720530417Z"
   }, {
     "name" : "proposal:code_generation:T1",
     "version" : 1,
     "sha256" : "fbc287f115592752ea0732a5309729069f09f60d54db2a38dc1429cfcea0de52",
     "producer" : "code_generation:T1",
     "file" : "artifacts/proposal_code_generation_T1/v1.json",
-    "createdAt" : "2026-12-19T03:09:18.825969377Z"
+    "createdAt" : "2026-12-20T00:28:29.744725716Z"
   }, {
     "name" : "task:T1",
     "version" : 1,
     "sha256" : "b4dbe28c6bf2939b7cca747c62ab0783261530fde4dcb64f9fce6419b9ba8c6d",
     "producer" : "design",
     "file" : "artifacts/task_T1/v1.json",
-    "createdAt" : "2026-12-19T03:09:18.808023065Z"
+    "createdAt" : "2026-12-20T00:28:29.719976453Z"
   }, {
     "name" : "test_plan",
     "version" : 1,
     "sha256" : "d39bcdabf09b0b7074f80254586186ea493a091ef1ff0a9fa3016b1f66b75060",
     "producer" : "testing",
     "file" : "artifacts/test_plan/v1.json",
-    "createdAt" : "2026-12-19T03:09:18.895345616Z"
+    "createdAt" : "2026-12-20T00:28:29.820055690Z"
   }, {
     "name" : "proposal:design",
     "version" : 1,
     "sha256" : "d8e0bd97929620bb46247974b2da3b6d995c7c2648ff655634bc4097cf7849d2",
     "producer" : "design",
     "file" : "artifacts/proposal_design/v1.json",
-    "createdAt" : "2026-12-19T03:09:18.566987684Z"
+    "createdAt" : "2026-12-20T00:28:29.431733073Z"
   }, {
     "name" : "proposal:design",
     "version" : 2,
     "sha256" : "06b5c0c09cdab2ae457ded96c384d3a1edfaa126113e826aa814bb510158d21c",
     "producer" : "design",
     "file" : "artifacts/proposal_design/v2.json",
-    "createdAt" : "2026-12-19T03:09:18.792273077Z"
+    "createdAt" : "2026-12-20T00:28:29.700493692Z"
   }, {
     "name" : "design",
     "version" : 1,
     "sha256" : "8dae603ba738364475955a08b2b5de0862aaf531cb68a11f39b7a02ca9aed222",
     "producer" : "design",
     "file" : "artifacts/design/v1.json",
-    "createdAt" : "2026-12-19T03:09:18.805645942Z"
+    "createdAt" : "2026-12-20T00:28:29.716392115Z"
   } ]
 }

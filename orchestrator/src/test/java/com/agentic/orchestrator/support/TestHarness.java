@@ -37,6 +37,8 @@ public class TestHarness {
     public boolean secretInT1;
     public boolean docsAlwaysFail;
     public long planningSleepMillis;
+    /** Plan T2 on top of T1 (T2 depends on T1). */
+    public boolean t2DependsOnT1;
     public final AtomicInteger t2Generations = new AtomicInteger();
 
     public TestHarness(Path root) {
@@ -94,8 +96,9 @@ public class TestHarness {
                     {"sequencingRationale":"independent",
                      "tasks":[{"id":"T1","title":"A","dependsOn":[],"acceptanceCriteria":["AC1"],
                                "files":["src/main/java/demo/Feature.java"]},
-                              {"id":"T2","title":"B","dependsOn":[],"acceptanceCriteria":["AC2"],
-                               "files":["src/main/java/demo/Other.java"]}]}"""));
+                              {"id":"T2","title":"B","dependsOn":%s,"acceptanceCriteria":["AC2"],
+                               "files":["src/main/java/demo/Other.java"]}]}""".formatted(
+                    t2DependsOnT1 ? "[\"T1\"]" : "[]")));
         }));
         r.register(new FakeAgent("architecture", ctx -> {
             AgentResult res = new AgentResult().artifact("design", Json.parse("""

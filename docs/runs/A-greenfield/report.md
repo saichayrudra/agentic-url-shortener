@@ -22,7 +22,7 @@
 | Re-planned nodes | 0 |
 | Incidents / recovered | 0 / 0 |
 | MTTR | n/a (nothing to recover) |
-| End-to-end latency | 16802 ms (16795 ms excluding 7 ms of human wait) |
+| End-to-end latency | 17966 ms (17959 ms excluding 7 ms of human wait) |
 | Approvals requested / stale | 1 / 0 |
 | LLM calls | 7 (0 in, 0 out tokens) |
 
@@ -36,10 +36,10 @@
 | design |  | architecture | SUCCEEDED | 1 | 0 | NOT_REQUIRED | planning | design@v1#a65575efd232 |  |
 | code_generation |  | code-generation | SKIPPED | 0 | 0 | NOT_REQUIRED | design |  |  |
 | testing |  | testing | SUCCEEDED | 1 | 0 | NOT_REQUIRED | design | test_plan@v1#031545629651 |  |
-| build_and_test |  | build-test | SUCCEEDED | 1 | 0 | NOT_REQUIRED | testing, code_generation:T1, code_generation:T2 | test_report@v1#ca0a98300b49 |  |
-| code_review |  | code-review | SUCCEEDED | 1 | 0 | NOT_REQUIRED | build_and_test | review@v1#c9b6617c2707 |  |
+| build_and_test |  | build-test | SUCCEEDED | 1 | 0 | NOT_REQUIRED | testing, code_generation:T1, code_generation:T2 | test_report@v1#0922e55f7e6c |  |
+| code_review |  | code-review | SUCCEEDED | 1 | 0 | NOT_REQUIRED | build_and_test | review@v1#417b272b6272 |  |
 | documentation |  | documentation | SUCCEEDED | 1 | 0 | NOT_REQUIRED | build_and_test | docs_changes@v1#f366709212b2 |  |
-| release_readiness |  | release-readiness | SUCCEEDED | 1 | 0 | APPROVED APR-1 | code_review, documentation | release_report@v1#3a5c60c98d16 |  |
+| release_readiness |  | release-readiness | SUCCEEDED | 1 | 0 | APPROVED APR-1 | code_review, documentation | release_report@v1#9a1e2faecaa3 |  |
 | code_generation:T1 | T1 | code-generation | SUCCEEDED | 1 | 0 | NOT_REQUIRED | design | code_changes:T1@v1#5e99f6ef5c23 |  |
 | code_generation:T2 | T2 | code-generation | SUCCEEDED | 1 | 0 | NOT_REQUIRED | design, code_generation:T1 | code_changes:T2@v1#f8d7dfa77962 |  |
 

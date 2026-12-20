@@ -1,0 +1,92 @@
+{
+  "result" : {
+    "artifacts" : {
+      "code_changes:T1" : {
+        "task" : "T1",
+        "summary" : "Add a forward-only V3 migration that creates a nullable updated_at column on links. Map it on Link as a nullable updatedAt with no auto-update, and add changeDestination(targetUrl, now), which sets the destination and updatedAt together. Expose updatedAt in LinkResponse, always serialised and null when unset. These files do not cause the reported failures: the AC6 tests expect a missing or blank url on the update endpoint to be rejected as invalid_request / 'url must not be blank', exactly like creation. They get invalid_url / 'url is required'. That comes from the update endpoint's request handling, which T1 does not own.",
+        "files" : [ {
+          "path" : "src/main/resources/db/migration/V3__add_links_updated_at.sql",
+          "op" : "create"
+        }, {
+          "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+          "op" : "edit"
+        }, {
+          "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+          "op" : "edit"
+        }, {
+          "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+          "op" : "edit"
+        }, {
+          "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+          "op" : "edit"
+        }, {
+          "path" : "src/main/java/com/agentic/shortener/link/LinkResponse.java",
+          "op" : "create"
+        } ],
+        "editsHash" : "17a81c789dbe1093c6d0d81d85e78eb7d0a99c17045bf02961ac0d4b8ab814dd"
+      }
+    },
+    "edits" : [ {
+      "path" : "src/main/resources/db/migration/V3__add_links_updated_at.sql",
+      "op" : "create",
+      "content" : "-- Records when a link's destination was last changed. NULL means never updated.\n-- Nullable, no default and no backfill: existing rows remain valid and keep NULL.\nALTER TABLE links ADD COLUMN updated_at TIMESTAMP WITH TIME ZONE NULL;\n"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+      "op" : "edit",
+      "find" : "import java.time.Instant;\n",
+      "replace" : "import java.time.Instant;\nimport java.util.Objects;\n"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+      "op" : "edit",
+      "find" : "    @Column(name = \"deactivated_at\")\n    private Instant deactivatedAt;\n",
+      "replace" : "    @Column(name = \"deactivated_at\")\n    private Instant deactivatedAt;\n\n    /**\n     * Time of the last destination change; {@code null} if the destination was never changed.\n     * Set only by {@link #changeDestination(String, Instant)}. Deactivation and reactivation must not modify it.\n     */\n    @Column(name = \"updated_at\")\n    private Instant updatedAt;\n"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+      "op" : "edit",
+      "find" : "    public void deactivate(Instant now) {",
+      "replace" : "    /**\n     * Replaces the destination URL and records the change time in the same step, so both always\n     * come from the same update. Code, creation time, status, expiry and alias flag are left untouched.\n     */\n    public void changeDestination(String targetUrl, Instant now) {\n        this.targetUrl = Objects.requireNonNull(targetUrl, \"targetUrl must not be null\");\n        this.updatedAt = Objects.requireNonNull(now, \"now must not be null\");\n    }\n\n    public void deactivate(Instant now) {"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+      "op" : "edit",
+      "find" : "    public Instant getDeactivatedAt() {\n        return deactivatedAt;\n    }\n",
+      "replace" : "    public Instant getDeactivatedAt() {\n        return deactivatedAt;\n    }\n\n    public Instant getUpdatedAt() {\n        return updatedAt;\n    }\n"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/LinkResponse.java",
+      "op" : "create",
+      "content" : "package com.agentic.shortener.link;\n\nimport com.fasterxml.jackson.annotation.JsonInclude;\nimport java.time.Instant;\n\npublic record LinkResponse(\n        String code,\n        String shortUrl,\n        String url,\n        boolean customAlias,\n        Instant createdAt,\n        Instant expiresAt,\n        String status,\n        @JsonInclude(JsonInclude.Include.ALWAYS) Instant updatedAt) {\n\n    static LinkResponse from(Link link, String baseUrl, Instant now) {\n        String status = !link.isActive() ? \"DEACTIVATED\" : link.isExpiredAt(now) ? \"EXPIRED\" : \"ACTIVE\";\n        return new LinkResponse(link.getCode(), baseUrl + \"/\" + link.getCode(), link.getTargetUrl(),\n                link.isCustomAlias(), link.getCreatedAt(), link.getExpiresAt(), status, link.getUpdatedAt());\n    }\n}\n"
+    } ],
+    "decisions" : [ {
+      "decision" : "updated_at is TIMESTAMP WITH TIME ZONE NULL, with no default and no backfill.",
+      "rationale" : "This matches the created_at type given in the task notes, so storage and serialisation stay UTC and consistent with createdAt (NF4). Leaving it nullable with no default keeps existing rows valid and NULL (AC10, NF3).",
+      "alternatives" : [ "DEFAULT CURRENT_TIMESTAMP (rejected: it breaks AC10)", "Backfill updated_at = created_at (rejected: it breaks AC10)" ]
+    }, {
+      "decision" : "updatedAt is written only by Link.changeDestination; there is no @PreUpdate or @UpdateTimestamp.",
+      "rationale" : "Automatic timestamps would also change on deactivate and reactivate, which violates AC14. Setting the destination and timestamp in one method keeps them from the same update (NF6, AC3).",
+      "alternatives" : [ "Hibernate @UpdateTimestamp", "Separate setters for targetUrl and updatedAt" ]
+    }, {
+      "decision" : "updatedAt is the last LinkResponse component and is annotated @JsonInclude(ALWAYS).",
+      "rationale" : "It is always emitted, as null when unset, even if a global NON_NULL inclusion is configured. Adding it last limits churn for the positional constructor; LinkResponse.from is the only call site.",
+      "alternatives" : [ "Rely on the global Jackson inclusion setting", "Insert the field next to createdAt" ]
+    }, {
+      "decision" : "The AC6 failures from the previous attempt are not addressed in T1's files.",
+      "rationale" : "The failure is the update endpoint returning invalid_url / 'url is required' for a missing or blank url, where creation returns invalid_request / 'url must not be blank'. That logic is in the update request/controller owned by another task, which should reuse creation's request validation (e.g. the same @NotBlank url constraint and handler path). Editing files outside T1's design would break the scope rules.",
+      "alternatives" : [ "Edit the update request DTO or controller from T1 (rejected: those files are outside T1's scope)" ]
+    } ],
+    "declaredRisk" : "LOW",
+    "degraded" : false,
+    "summary" : "Add a forward-only V3 migration that creates a nullable updated_at column on links. Map it on Link as a nullable updatedAt with no auto-update, and add changeDestination(targetUrl, now), which sets the destination and updatedAt together. Expose updatedAt in LinkResponse, always serialised and null when unset. These files do not cause the reported failures: the AC6 tests expect a missing or blank url on the update endpoint to be rejected as invalid_request / 'url must not be blank', exactly like creation. They get invalid_url / 'url is required'. That comes from the update endpoint's request handling, which T1 does not own."
+  },
+  "inputs" : {
+    "task:T1" : "7e7737d4b34b6691e76d98b4b69f45a6e3c509e23ae73bc99838052011be2d78"
+  },
+  "policy" : {
+    "findings" : [ {
+      "rule" : "schema-change",
+      "severity" : "HIGH",
+      "path" : "src/main/resources/db/migration/V3__add_links_updated_at.sql",
+      "message" : "database schema change"
+    } ],
+    "risk" : "HIGH"
+  },
+  "risk" : "HIGH"
+}

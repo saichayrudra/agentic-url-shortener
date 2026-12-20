@@ -3,29 +3,54 @@
   "agent" : "code-generation",
   "provenance" : "recorded-live",
   "model" : "claude-opus-5-5",
-  "promptSha256" : "d4484c346232c85850e1b650b0ccbec7f005964c19c525f255a298e48b7e88a9",
+  "promptSha256" : "63ef98216bcffcc2a47922705492adcf2176a6f63fc33004e41a5c87375bff78",
   "response" : {
-    "summary" : "No production change is needed for T2. According to the design, RedirectController.redirect already returns HttpStatus.FOUND (302) with CacheControl.noStore(), and there is no 301 path in the codebase. That meets AC10, and AC2 for the redirect after an update. RedirectController.java is therefore left unchanged and the edits list is empty. The design's integration test (src/test/java/com/agentic/shortener/redirect/RedirectIntegrationTest.java) is not written here, because this agent may only write under src/main/. That test still needs to be added by whoever is allowed to write tests.",
-    "edits" : [ ],
+    "summary" : "Adds the admin PATCH /api/v1/links/{code} endpoint for changing a link's destination. The admin key is checked first, exactly as in DELETE, so nothing is revealed about whether a code exists. LinkService.updateDestination validates the URL with the same UrlValidator call that create uses, before any lookup. It then loads the link (404 if unknown), calls changeDestination with the clock's current instant and flushes. The resolver cache entry is evicted after the transaction commits, so the first redirect after the response uses the new destination. The active flag, created_at, expiry and deactivated_at are left untouched, so deactivated links stay deactivated. Deactivation is not modified and does not touch updatedAt. The LinkResolver Javadoc now lists updateDestination as a writer that must evict.",
+    "edits" : [ {
+      "op" : "create",
+      "path" : "src/main/java/com/agentic/shortener/link/UpdateLinkRequest.java",
+      "content" : "package com.agentic.shortener.link;\n\n/**\n * Body of {@code PATCH /api/v1/links/{code}}. The {@code url} property has the same name and the\n * same validation as {@link CreateLinkRequest#url()}. Validation is done by {@link UrlValidator},\n * so a missing, blank or otherwise invalid value is rejected exactly as it is on creation.\n */\npublic record UpdateLinkRequest(String url) {\n}\n"
+    }, {
+      "op" : "edit",
+      "path" : "src/main/java/com/agentic/shortener/link/LinkController.java",
+      "find" : "import org.springframework.web.bind.annotation.GetMapping;\n",
+      "replace" : "import org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PatchMapping;\n"
+    }, {
+      "op" : "edit",
+      "path" : "src/main/java/com/agentic/shortener/link/LinkController.java",
+      "find" : "        adminKeyGuard.require(adminKey);\n        service.deactivate(code);\n        return ResponseEntity.noContent().build();\n    }\n",
+      "replace" : "        adminKeyGuard.require(adminKey);\n        service.deactivate(code);\n        return ResponseEntity.noContent().build();\n    }\n\n    @PatchMapping(\"/{code}\")\n    public LinkResponse update(@PathVariable String code,\n            @RequestHeader(name = AdminKeyGuard.HEADER, required = false) String adminKey,\n            @Valid @RequestBody UpdateLinkRequest request) {\n        adminKeyGuard.require(adminKey);\n        return service.updateDestination(code, request.url());\n    }\n"
+    }, {
+      "op" : "edit",
+      "path" : "src/main/java/com/agentic/shortener/link/LinkService.java",
+      "find" : "import org.springframework.transaction.annotation.Transactional;\n",
+      "replace" : "import org.springframework.transaction.annotation.Transactional;\nimport org.springframework.transaction.support.TransactionSynchronization;\nimport org.springframework.transaction.support.TransactionSynchronizationManager;\n"
+    }, {
+      "op" : "edit",
+      "path" : "src/main/java/com/agentic/shortener/link/LinkService.java",
+      "find" : "    private LinkResponse toResponse(Link link, Instant now) {",
+      "replace" : "    /**\n     * Changes the destination of an existing link. The URL is validated exactly as on creation,\n     * before the lookup. The active flag, creation time and expiry are left untouched. The resolver\n     * cache entry is evicted after commit, so the next redirect sees the new destination.\n     */\n    @Transactional\n    public LinkResponse updateDestination(String code, String rawUrl) {\n        String url = urlValidator.validate(rawUrl);\n        Link link = repository.findByCode(code).orElseThrow(() -> new LinkNotFoundException(code));\n        Instant now = clock.instant();\n        link.changeDestination(url, now);\n        repository.saveAndFlush(link);\n        evictAfterCommit(code);\n        return toResponse(link, now);\n    }\n\n    private void evictAfterCommit(String code) {\n        if (!TransactionSynchronizationManager.isSynchronizationActive()) {\n            resolver.evict(code);\n            return;\n        }\n        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {\n            @Override\n            public void afterCommit() {\n                resolver.evict(code);\n            }\n        });\n    }\n\n    private LinkResponse toResponse(Link link, Instant now) {"
+    }, {
+      "op" : "edit",
+      "path" : "src/main/java/com/agentic/shortener/link/LinkResolver.java",
+      "find" : " * the cache entry expires.\n */",
+      "replace" : " * the cache entry expires. Current writers are {@link LinkService#deactivate(String)} and\n * {@link LinkService#updateDestination(String, String)}. The latter evicts after its transaction\n * commits.\n */"
+    } ],
     "decisions" : [ {
-      "decision" : "Leave RedirectController.java unmodified.",
-      "rationale" : "The design states the controller already returns 302 with Cache-Control: no-store and that no 301 path exists. The current file content was not provided, so any find/replace edit would be blind and could fail or break working code.",
-      "alternatives" : [ "Rewrite RedirectController with a full create operation (rejected: risks overwriting existing behaviour and dependencies that were not shown, which would violate NF5)", "Add an explicit status or header edit (rejected: redundant per the design, and no exact text to match)" ]
+      "decision" : "UpdateLinkRequest carries no bean-validation annotations. All URL checks go through UrlValidator.validate.",
+      "rationale" : "The design says CreateLinkRequest.url relies on UrlValidator, which rejects null and blank values with InvalidUrlException. Using the same path gives identical status codes and bodies for every invalid case.",
+      "alternatives" : [ "Add @NotBlank to the url field, which would produce a different error body than creation" ]
     }, {
-      "decision" : "Do not create RedirectIntegrationTest.java.",
-      "rationale" : "The rules restrict writes to src/main/, and the test file the design lists is under src/test/. This means the design's verification for AC2 and AC10 is not delivered by this task, and someone permitted to write tests must add it.",
-      "alternatives" : [ "Write the test anyway (rejected: breaks the src/main-only rule)" ]
+      "decision" : "Evict the resolver cache in an afterCommit TransactionSynchronization. If no transaction is active, evict immediately instead.",
+      "rationale" : "Evicting after commit stops a concurrent redirect from re-caching the old row before the commit. The proxied @Transactional method commits before returning, so eviction still happens before the HTTP response is sent.",
+      "alternatives" : [ "Evict inline inside the transaction, as deactivate does", "Use @CachePut to refresh the entry with the new value" ]
     }, {
-      "decision" : "Do not address AC11 in this task.",
-      "rationale" : "The design mentions AC11 (a deactivated link's redirect is unchanged by a PATCH), but T2 only owns AC2 and AC10, so AC11 is out of scope here.",
-      "alternatives" : [ "Add AC11 handling or coverage (rejected: outside the task's acceptance criteria)" ]
-    }, {
-      "decision" : "Include an explicit empty 'edits' array.",
-      "rationale" : "The previous attempt failed because the required 'edits' field was missing. An empty array correctly records that no files change.",
-      "alternatives" : [ "Omit the field (rejected: this caused the previous failure)" ]
+      "decision" : "Run URL validation before the code lookup, and leave deactivate unchanged.",
+      "rationale" : "An invalid URL is rejected with 400, exactly as on creation, without touching any row. deactivate already leaves updatedAt alone (AC14), and keeping it unchanged respects NF5.",
+      "alternatives" : [ "Look up the link first and return 404 before validating the URL" ]
     } ]
   },
-  "inputTokens" : 1271,
-  "outputTokens" : 1021,
-  "latencyMillis" : 10073
+  "inputTokens" : 11746,
+  "outputTokens" : 3175,
+  "latencyMillis" : 25157
 }

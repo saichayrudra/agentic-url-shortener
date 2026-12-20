@@ -1,0 +1,46 @@
+{
+  "mappings" : [ {
+    "ac" : "AC1",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdateIntegrationTest#ac1_patchActiveLinkReturnsUpdatedRepresentation" ]
+  }, {
+    "ac" : "AC2",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdateIntegrationTest#ac2_firstRedirectAfterUpdateUsesNewDestinationEvenWhenCacheWasWarm", "com.agentic.shortener.redirect.RedirectCachingIntegrationTest#ac12_redirectAfterUpdateIsStill302WithNoStoreAndNewLocation" ]
+  }, {
+    "ac" : "AC3",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdateIntegrationTest#ac3_databaseRowHasNewDestinationAndPreservesIdentityFields", "com.agentic.shortener.link.LinkUpdatedAtIntegrationTest#ac10_ac3_updatedAtUsesSameIsoFormatAsCreatedAt" ]
+  }, {
+    "ac" : "AC4",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdateIntegrationTest#ac4_missingAdminKeyBehavesLikeDeactivationAndChangesNothing" ]
+  }, {
+    "ac" : "AC5",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdateIntegrationTest#ac5_wrongAdminKeyBehavesLikeDeactivationAndChangesNothing", "com.agentic.shortener.link.LinkUpdateIntegrationTest#nf2_wrongKeyOnUnknownCodeRevealsNoMoreThanOnExistingCode" ]
+  }, {
+    "ac" : "AC6",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdateIntegrationTest#ac6_invalidUrlIsRejectedExactlyLikeCreation" ]
+  }, {
+    "ac" : "AC7",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdateIntegrationTest#ac7_unknownCodeReturns404AndCreatesNothing" ]
+  }, {
+    "ac" : "AC8",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdateIntegrationTest#ac8_deactivatedLinkCanBeUpdatedButStaysDeactivated" ]
+  }, {
+    "ac" : "AC9",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdateIntegrationTest#ac9_afterReactivationRedirectsToLatestDestination" ]
+  }, {
+    "ac" : "AC10",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdatedAtIntegrationTest#ac10_newLinkExposesExplicitNullUpdatedAtInCreateAndDetails", "com.agentic.shortener.link.LinkUpdatedAtIntegrationTest#ac10_migrationAddsNullableUpdatedAtColumn", "com.agentic.shortener.link.LinkUpdatedAtIntegrationTest#ac10_ac3_updatedAtUsesSameIsoFormatAsCreatedAt" ]
+  }, {
+    "ac" : "AC11",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdateIntegrationTest#ac11_twoUpdatesRedirectToLastAndTimestampIsMonotonic" ]
+  }, {
+    "ac" : "AC12",
+    "tests" : [ "com.agentic.shortener.redirect.RedirectCachingIntegrationTest#ac12_getRedirectIs302WithNoStore", "com.agentic.shortener.redirect.RedirectCachingIntegrationTest#ac12_headRedirectIs302WithNoStore", "com.agentic.shortener.redirect.RedirectCachingIntegrationTest#ac12_redirectAfterUpdateIsStill302WithNoStoreAndNewLocation", "com.agentic.shortener.redirect.RedirectCachingIntegrationTest#nf5_deactivatedAndUnknownCodesAreNotRedirected" ]
+  }, {
+    "ac" : "AC13",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdateIntegrationTest#ac13_updateDoesNotTouchOtherLinks" ]
+  }, {
+    "ac" : "AC14",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdatedAtIntegrationTest#ac14_deactivatingNeverUpdatedLinkKeepsUpdatedAtNull", "com.agentic.shortener.link.LinkUpdatedAtIntegrationTest#ac14_deactivatingAndReactivatingDoesNotChangeUpdatedAt" ]
+  } ],
+  "strategy" : "I test the API contract from the design: PATCH /api/v1/links/{code} with the AdminKeyGuard header and a {\"url\": ...} body. Every test runs end-to-end through MockMvc against the real Flyway schema, using @SpringBootTest, @AutoConfigureMockMvc, @ActiveProfiles(\"test\") and @Import(TestClockConfig.class). JdbcTemplate checks the database state. Some details were not visible, so the tests find them at runtime instead of hard-coding guesses: the admin key value and header name, the JSON name of the destination field, and how active status is represented. They do not depend on any production class except the AdminKeyGuard name, which they read via reflection with a fallback. JSON is parsed with JsonPath, so the tests work with Jackson 2 or 3. Parity criteria (AC4, AC5, AC6) are checked by sending the reference request (DELETE without a key or with a wrong key, or POST with an invalid URL) and the PATCH to the same app, then comparing status and error body. Only volatile fields such as timestamp and path are dropped from the comparison. Cache staleness (AC2, NF1) is checked by warming the redirect cache before the PATCH and asserting that the very first GET afterwards uses the new destination. AC9 and the reactivation half of AC14 have no API (a design risk), so reactivation is simulated in the database plus a cache clear, and those tests are labelled as covering storage semantics only. Each request uses a random client IP so the existing rate limiter cannot interfere. There are three classes: LinkUpdateIntegrationTest (update behaviour), LinkUpdatedAtIntegrationTest (null default, migration, deactivate and reactivate) and RedirectCachingIntegrationTest (302 and no-store regression). They share helpers through an abstract LinkUpdateTestBase."
+}

@@ -9,10 +9,10 @@ url-shortener in an isolated git workspace. The workspace itself is not committe
 
 | Run | Outcome | Node runs | Success rate | Retries / route-backs | Rollbacks | Re-planned nodes | Approvals / stale | MTTR | End-to-end | Final test run |
 |---|---|---|---|---|---|---|---|---|---|---|
-| [A-greenfield](A-greenfield/report.md) | COMPLETED | 11 | 100.0% | 0 / 0 | 0 | 0 | 1 / 0 | n/a | 16.8 s | 59 run, 0 failed |
-| [B-brownfield](B-brownfield/report.md) | COMPLETED | 14 | 85.7% | 1 / 1 | 1 | 0 | 4 / 0 | 12.5 s | 28.4 s | 58 run, 0 failed |
-| [B-brownfield-persistent-defect](B-brownfield-persistent-defect/report.md) | SAFE_STOPPED | 11 | 72.7% | 1 / 1 | 2 | 0 | 3 / 0 | n/a | 26.7 s | n/a (stopped before release) |
-| [C-ambiguous](C-ambiguous/report.md) | COMPLETED | 17 | 94.1% | 0 / 0 | 1 | 4 | 4 / 1 | n/a | 19.3 s | 61 run, 0 failed |
+| [A-greenfield](A-greenfield/report.md) | COMPLETED | 11 | 100.0% | 0 / 0 | 0 | 0 | 1 / 0 | n/a | 18.0 s | 59 run, 0 failed |
+| [B-brownfield](B-brownfield/report.md) | COMPLETED | 14 | 85.7% | 1 / 1 | 1 | 0 | 4 / 0 | 12.7 s | 28.9 s | 58 run, 0 failed |
+| [B-brownfield-persistent-defect](B-brownfield-persistent-defect/report.md) | SAFE_STOPPED | 11 | 72.7% | 1 / 1 | 2 | 0 | 3 / 0 | n/a | 29.4 s | n/a (stopped before release) |
+| [C-ambiguous](C-ambiguous/report.md) | COMPLETED | 17 | 94.1% | 0 / 0 | 1 | 4 | 4 / 1 | n/a | 20.0 s | 61 run, 0 failed |
 
 MTTR is n/a when nothing failed, or when the failure was never recovered (the safe-stop run).
 

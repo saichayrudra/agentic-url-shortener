@@ -22,7 +22,7 @@
 | Re-planned nodes | 4 |
 | Incidents / recovered | 0 / 0 |
 | MTTR | n/a (nothing to recover) |
-| End-to-end latency | 19328 ms (19315 ms excluding 13 ms of human wait) |
+| End-to-end latency | 19953 ms (19939 ms excluding 14 ms of human wait) |
 | Approvals requested / stale | 4 / 1 |
 | LLM calls | 13 (0 in, 0 out tokens) |
 
@@ -36,10 +36,10 @@
 | design |  | architecture | SUCCEEDED | 2 | 0 | APPROVED APR-3 | planning | design@v2#3d6d61e4429f |  |
 | code_generation |  | code-generation | SKIPPED | 0 | 0 | NOT_REQUIRED | design |  |  |
 | testing |  | testing | SUCCEEDED | 2 | 0 | NOT_REQUIRED | design | test_plan@v2#03512186bab2 |  |
-| build_and_test |  | build-test | SUCCEEDED | 1 | 0 | NOT_REQUIRED | testing, code_generation:T1, code_generation:T2, code_generation:T3 | test_report@v1#932287bb6051 |  |
-| code_review |  | code-review | SUCCEEDED | 1 | 0 | NOT_REQUIRED | build_and_test | review@v1#e14b4e1a3c27 |  |
+| build_and_test |  | build-test | SUCCEEDED | 1 | 0 | NOT_REQUIRED | testing, code_generation:T1, code_generation:T2, code_generation:T3 | test_report@v1#b41b539634c4 |  |
+| code_review |  | code-review | SUCCEEDED | 1 | 0 | NOT_REQUIRED | build_and_test | review@v1#ea8d0358c1a9 |  |
 | documentation |  | documentation | SUCCEEDED | 1 | 0 | NOT_REQUIRED | build_and_test | docs_changes@v1#bb4bc66c19cc |  |
-| release_readiness |  | release-readiness | SUCCEEDED | 1 | 0 | APPROVED APR-4 | code_review, documentation | release_report@v1#90b7250e6894 |  |
+| release_readiness |  | release-readiness | SUCCEEDED | 1 | 0 | APPROVED APR-4 | code_review, documentation | release_report@v1#e961d0d7c3aa |  |
 | code_generation:T1 | T1 | code-generation | SUCCEEDED | 1 | 0 | NOT_REQUIRED | design | code_changes:T1@v1#b34d16e086b9 |  |
 | code_generation:T2 | T2 | code-generation | SUCCEEDED | 1 | 0 | NOT_REQUIRED | design, code_generation:T1 | code_changes:T2@v1#c154beec89c4 |  |
 | code_generation:T3 | T3 | code-generation | SUCCEEDED | 1 | 0 | NOT_REQUIRED | design, code_generation:T2 | code_changes:T3@v1#d06e68c7fd75 |  |

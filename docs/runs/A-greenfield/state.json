@@ -8,10 +8,10 @@
   "decisionsMode" : "scripted",
   "requirementVersion" : 1,
   "status" : "COMPLETED",
-  "baselineCommit" : "dcdf11f4f3fa033bf97b2174f668961e4bb83405",
+  "baselineCommit" : "f46ac5f74571d5b07b28f4c5ae1d6becc8976a75",
   "releaseTag" : "release-A-greenfield",
-  "createdAt" : "2026-12-19T03:08:31.249560192Z",
-  "finishedAt" : "2026-12-19T03:08:48.097112613Z",
+  "createdAt" : "2026-12-20T00:27:40.260962349Z",
+  "finishedAt" : "2026-12-20T00:27:58.272315383Z",
   "totalAttempts" : 11,
   "routeBacks" : 0,
   "llmCalls" : 7,
@@ -219,9 +219,9 @@
       "changedFiles" : [ ],
       "decisions" : [ "Treat Q1 as non-blocking with the per-request default" ],
       "degraded" : false,
-      "firstStartedAt" : "2026-12-19T03:08:31.334174621Z",
-      "startedAt" : "2026-12-19T03:08:31.334174621Z",
-      "finishedAt" : "2026-12-19T03:08:31.389761719Z"
+      "firstStartedAt" : "2026-12-20T00:27:40.345582349Z",
+      "startedAt" : "2026-12-20T00:27:40.345582349Z",
+      "finishedAt" : "2026-12-20T00:27:40.411677257Z"
     },
     "codebase_scan" : {
       "id" : "codebase_scan",
@@ -237,9 +237,9 @@
       "changedFiles" : [ ],
       "decisions" : [ ],
       "degraded" : false,
-      "firstStartedAt" : "2026-12-19T03:08:31.340895598Z",
-      "startedAt" : "2026-12-19T03:08:31.340895598Z",
-      "finishedAt" : "2026-12-19T03:08:31.412302699Z"
+      "firstStartedAt" : "2026-12-20T00:27:40.351524531Z",
+      "startedAt" : "2026-12-20T00:27:40.351524531Z",
+      "finishedAt" : "2026-12-20T00:27:40.421345539Z"
     },
     "planning" : {
       "id" : "planning",
@@ -258,9 +258,9 @@
       "changedFiles" : [ ],
       "decisions" : [ "Reuse LinkService.create for every item", "Separate BulkLinkController instead of extending LinkController" ],
       "degraded" : false,
-      "firstStartedAt" : "2026-12-19T03:08:31.414997964Z",
-      "startedAt" : "2026-12-19T03:08:31.414997964Z",
-      "finishedAt" : "2026-12-19T03:08:31.427491377Z"
+      "firstStartedAt" : "2026-12-20T00:27:40.423100322Z",
+      "startedAt" : "2026-12-20T00:27:40.423100322Z",
+      "finishedAt" : "2026-12-20T00:27:40.431302219Z"
     },
     "design" : {
       "id" : "design",
@@ -280,9 +280,9 @@
       "changedFiles" : [ ],
       "decisions" : [ "HTTP 200 with per-item status" ],
       "degraded" : false,
-      "firstStartedAt" : "2026-12-19T03:08:31.430479409Z",
-      "startedAt" : "2026-12-19T03:08:31.430479409Z",
-      "finishedAt" : "2026-12-19T03:08:31.712072724Z"
+      "firstStartedAt" : "2026-12-20T00:27:40.433223552Z",
+      "startedAt" : "2026-12-20T00:27:40.433223552Z",
+      "finishedAt" : "2026-12-20T00:27:40.658417009Z"
     },
     "code_generation" : {
       "id" : "code_generation",
@@ -314,13 +314,13 @@
       },
       "outputRefs" : [ "test_plan@v1#031545629651" ],
       "approvalStatus" : "NOT_REQUIRED",
-      "appliedCommit" : "9d698d37c3c8325d4bfb4bfb267f5abfa8d1ae4e",
+      "appliedCommit" : "84a68eb4d05de31b27aa5582b2060d53f5dfb2ac",
       "changedFiles" : [ "src/test/java/com/agentic/shortener/link/BulkLinkApiIntegrationTest.java", "src/test/java/com/agentic/shortener/web/BulkRateLimitIntegrationTest.java" ],
       "decisions" : [ "Test the in-batch alias conflict explicitly" ],
       "degraded" : false,
-      "firstStartedAt" : "2026-12-19T03:08:31.722363630Z",
-      "startedAt" : "2026-12-19T03:08:31.722363630Z",
-      "finishedAt" : "2026-12-19T03:08:34.879112734Z"
+      "firstStartedAt" : "2026-12-20T00:27:40.671111676Z",
+      "startedAt" : "2026-12-20T00:27:40.671111676Z",
+      "finishedAt" : "2026-12-20T00:27:43.855529475Z"
     },
     "build_and_test" : {
       "id" : "build_and_test",
@@ -335,14 +335,14 @@
         "code_changes:T2" : "f8d7dfa779623076e574125722d323809494a81da045c8a17cf1989430ab456a",
         "test_plan" : "0315456296513f31ee20ac17d95858ace10d217a5fb11451ced13562b97301bb"
       },
-      "outputRefs" : [ "test_report@v1#ca0a98300b49" ],
+      "outputRefs" : [ "test_report@v1#0922e55f7e6c" ],
       "approvalStatus" : "NOT_REQUIRED",
       "changedFiles" : [ ],
       "decisions" : [ ],
       "degraded" : false,
-      "firstStartedAt" : "2026-12-19T03:08:37.124999637Z",
-      "startedAt" : "2026-12-19T03:08:37.124999637Z",
-      "finishedAt" : "2026-12-19T03:08:47.819789555Z"
+      "firstStartedAt" : "2026-12-20T00:27:46.757025284Z",
+      "startedAt" : "2026-12-20T00:27:46.757025284Z",
+      "finishedAt" : "2026-12-20T00:27:58.024974Z"
     },
     "code_review" : {
       "id" : "code_review",
@@ -353,18 +353,18 @@
       "retryCount" : 0,
       "llmCalls" : 0,
       "inputRefs" : {
-        "test_report" : "ca0a98300b4924d8feeb15f0259f571d0bd3b8eb02ac73b14441702890f443d5",
+        "test_report" : "0922e55f7e6ce2a1cc0cddffa1f4b407660df965786b164e8d3f0213bdf36221",
         "test_plan" : "0315456296513f31ee20ac17d95858ace10d217a5fb11451ced13562b97301bb",
         "requirements" : "e6e87211798c9a688dc23fadefa93cb370cb15d268442c7028ea0158f5a5a467"
       },
-      "outputRefs" : [ "review@v1#c9b6617c2707" ],
+      "outputRefs" : [ "review@v1#417b272b6272" ],
       "approvalStatus" : "NOT_REQUIRED",
       "changedFiles" : [ ],
       "decisions" : [ ],
       "degraded" : false,
-      "firstStartedAt" : "2026-12-19T03:08:47.821460446Z",
-      "startedAt" : "2026-12-19T03:08:47.821460446Z",
-      "finishedAt" : "2026-12-19T03:08:47.882285459Z"
+      "firstStartedAt" : "2026-12-20T00:27:58.026894733Z",
+      "startedAt" : "2026-12-20T00:27:58.026894733Z",
+      "finishedAt" : "2026-12-20T00:27:58.083606269Z"
     },
     "documentation" : {
       "id" : "documentation",
@@ -382,13 +382,13 @@
       },
       "outputRefs" : [ "docs_changes@v1#f366709212b2" ],
       "approvalStatus" : "NOT_REQUIRED",
-      "appliedCommit" : "db179085e30fc04d6b5f5c6465e0a2329052cdcf",
+      "appliedCommit" : "0dfd79e941378dcc6ac8272daa751cd4ca1fe0e1",
       "changedFiles" : [ "README.md", "docs/bulk-links.md" ],
       "decisions" : [ ],
       "degraded" : false,
-      "firstStartedAt" : "2026-12-19T03:08:47.821997242Z",
-      "startedAt" : "2026-12-19T03:08:47.821997242Z",
-      "finishedAt" : "2026-12-19T03:08:47.907175827Z"
+      "firstStartedAt" : "2026-12-20T00:27:58.028054284Z",
+      "startedAt" : "2026-12-20T00:27:58.028054284Z",
+      "finishedAt" : "2026-12-20T00:27:58.105716895Z"
     },
     "release_readiness" : {
       "id" : "release_readiness",
@@ -399,19 +399,19 @@
       "retryCount" : 0,
       "llmCalls" : 0,
       "inputRefs" : {
-        "review" : "c9b6617c27077599397a8853dc3a49f25b7b89a1848703a225b694f0838681d3",
+        "review" : "417b272b627273a2626c1abb019e3f19efe8ae3c46e0445c83f061792af8506e",
         "docs_changes" : "f366709212b2c187cdd49c1d9cbbdef09c3335b2892d787bd7c6fb017c231030",
-        "test_report" : "ca0a98300b4924d8feeb15f0259f571d0bd3b8eb02ac73b14441702890f443d5"
+        "test_report" : "0922e55f7e6ce2a1cc0cddffa1f4b407660df965786b164e8d3f0213bdf36221"
       },
-      "outputRefs" : [ "release_report@v1#3a5c60c98d16" ],
+      "outputRefs" : [ "release_report@v1#9a1e2faecaa3" ],
       "approvalStatus" : "APPROVED",
       "approvalId" : "APR-1",
       "changedFiles" : [ ],
       "decisions" : [ ],
       "degraded" : false,
-      "firstStartedAt" : "2026-12-19T03:08:47.909789098Z",
-      "startedAt" : "2026-12-19T03:08:47.909789098Z",
-      "finishedAt" : "2026-12-19T03:08:48.048986778Z"
+      "firstStartedAt" : "2026-12-20T00:27:58.107330595Z",
+      "startedAt" : "2026-12-20T00:27:58.107330595Z",
+      "finishedAt" : "2026-12-20T00:27:58.230018450Z"
     },
     "code_generation:T1" : {
       "id" : "code_generation:T1",
@@ -427,13 +427,13 @@
       },
       "outputRefs" : [ "code_changes:T1@v1#5e99f6ef5c23" ],
       "approvalStatus" : "NOT_REQUIRED",
-      "appliedCommit" : "566fad5261de9ac77fd47395b7285a0b07728b39",
+      "appliedCommit" : "a1633ada798b3cb02be84be65d6e8b2f1f4cd9f0",
       "changedFiles" : [ "src/main/java/com/agentic/shortener/link/BulkCreateRequest.java", "src/main/java/com/agentic/shortener/link/BulkItemResult.java", "src/main/java/com/agentic/shortener/link/BulkCreateResponse.java", "src/main/java/com/agentic/shortener/link/BulkLinkService.java" ],
       "decisions" : [ "Catch only the domain exceptions LinkService documents" ],
       "degraded" : false,
-      "firstStartedAt" : "2026-12-19T03:08:31.721850371Z",
-      "startedAt" : "2026-12-19T03:08:31.721850371Z",
-      "finishedAt" : "2026-12-19T03:08:34.815687583Z"
+      "firstStartedAt" : "2026-12-20T00:27:40.670265674Z",
+      "startedAt" : "2026-12-20T00:27:40.670265674Z",
+      "finishedAt" : "2026-12-20T00:27:43.775282367Z"
     },
     "code_generation:T2" : {
       "id" : "code_generation:T2",
@@ -449,13 +449,13 @@
       },
       "outputRefs" : [ "code_changes:T2@v1#f8d7dfa77962" ],
       "approvalStatus" : "NOT_REQUIRED",
-      "appliedCommit" : "b9e0a6e8e5b8136a98757f8b4fe7472b3b5d8714",
+      "appliedCommit" : "a78ed14b132e57e4cd6d35b9716f0f26bf4c5ccc",
       "changedFiles" : [ "src/main/java/com/agentic/shortener/link/BulkLinkController.java", "src/main/java/com/agentic/shortener/web/RateLimitFilter.java" ],
       "decisions" : [ ],
       "degraded" : false,
-      "firstStartedAt" : "2026-12-19T03:08:34.818117208Z",
-      "startedAt" : "2026-12-19T03:08:34.818117208Z",
-      "finishedAt" : "2026-12-19T03:08:37.123220322Z"
+      "firstStartedAt" : "2026-12-20T00:27:43.777765806Z",
+      "startedAt" : "2026-12-20T00:27:43.777765806Z",
+      "finishedAt" : "2026-12-20T00:27:46.754949712Z"
     }
   },
   "approvals" : [ {
@@ -466,17 +466,17 @@
     "reason" : "this stage always needs human sign-off",
     "riskLevel" : "HIGH",
     "boundHashes" : {
-      "proposal" : "bdd849c35570bea946962f5d4fc5db2c7e90675aa71d0ecde462a3b569547910",
-      "review" : "c9b6617c27077599397a8853dc3a49f25b7b89a1848703a225b694f0838681d3",
+      "proposal" : "6e3fd979e6ef972506da078ae150d5082166047f26f25043d9b2d433585eb753",
+      "review" : "417b272b627273a2626c1abb019e3f19efe8ae3c46e0445c83f061792af8506e",
       "docs_changes" : "f366709212b2c187cdd49c1d9cbbdef09c3335b2892d787bd7c6fb017c231030",
-      "test_report" : "ca0a98300b4924d8feeb15f0259f571d0bd3b8eb02ac73b14441702890f443d5",
-      "workspaceHead" : "db179085e30fc04d6b5f5c6465e0a2329052cdcf"
+      "test_report" : "0922e55f7e6ce2a1cc0cddffa1f4b407660df965786b164e8d3f0213bdf36221",
+      "workspaceHead" : "0dfd79e941378dcc6ac8272daa751cd4ca1fe0e1"
     },
     "decidedBy" : "release-manager",
     "comment" : "GO report reviewed; tests and audit chain verified",
     "source" : "scripted:human-decisions.yaml",
-    "requestedAt" : "2026-12-19T03:08:48.027847573Z",
-    "decidedAt" : "2026-12-19T03:08:48.040342565Z"
+    "requestedAt" : "2026-12-20T00:27:58.210562657Z",
+    "decidedAt" : "2026-12-20T00:27:58.222628181Z"
   } ],
   "artifacts" : [ {
     "name" : "requirement_source",
@@ -484,104 +484,104 @@
     "sha256" : "d6b76ff33ff6c9acfb0f2a7b566abc2cb653d145d32d8c4b70b2ec6a9cebffd3",
     "producer" : "human:A-greenfield",
     "file" : "artifacts/requirement_source/v1.json",
-    "createdAt" : "2026-12-19T03:08:31.292283447Z"
+    "createdAt" : "2026-12-20T00:27:40.302970994Z"
   }, {
     "name" : "requirements",
     "version" : 1,
     "sha256" : "e6e87211798c9a688dc23fadefa93cb370cb15d268442c7028ea0158f5a5a467",
     "producer" : "requirement_analysis",
     "file" : "artifacts/requirements/v1.json",
-    "createdAt" : "2026-12-19T03:08:31.389719984Z"
+    "createdAt" : "2026-12-20T00:27:40.411641430Z"
   }, {
     "name" : "codebase_index",
     "version" : 1,
     "sha256" : "bcd9eceeac72acd347bb9f04f9365a367783e9cd6718315668a6420d52c04ef2",
     "producer" : "codebase_scan",
     "file" : "artifacts/codebase_index/v1.json",
-    "createdAt" : "2026-12-19T03:08:31.412266692Z"
+    "createdAt" : "2026-12-20T00:27:40.421323588Z"
   }, {
     "name" : "code_changes:T1",
     "version" : 1,
     "sha256" : "5e99f6ef5c239f6fca9b1bfe5a47c83750b0ea8dcf31519ae8321af98544a489",
     "producer" : "code_generation:T1",
     "file" : "artifacts/code_changes_T1/v1.json",
-    "createdAt" : "2026-12-19T03:08:34.815647998Z"
+    "createdAt" : "2026-12-20T00:27:43.775250083Z"
   }, {
     "name" : "task_plan",
     "version" : 1,
     "sha256" : "10dd23f4ed931d6e4cf73e25ada62ee60a9833c4b96e205bccca2f94df955b1c",
     "producer" : "planning",
     "file" : "artifacts/task_plan/v1.json",
-    "createdAt" : "2026-12-19T03:08:31.427324382Z"
+    "createdAt" : "2026-12-20T00:27:40.431277910Z"
   }, {
     "name" : "code_changes:T2",
     "version" : 1,
     "sha256" : "f8d7dfa779623076e574125722d323809494a81da045c8a17cf1989430ab456a",
     "producer" : "code_generation:T2",
     "file" : "artifacts/code_changes_T2/v1.json",
-    "createdAt" : "2026-12-19T03:08:37.123179418Z"
+    "createdAt" : "2026-12-20T00:27:46.754905398Z"
   }, {
     "name" : "release_report",
     "version" : 1,
-    "sha256" : "3a5c60c98d165341f270d8c1b057dab1b7adb40f0822239617f4afdef31f0071",
+    "sha256" : "9a1e2faecaa38ca6b3e6d2c07e1ee4a9c9b4c953e342c411bacf4dfca81d0782",
     "producer" : "release_readiness",
     "file" : "artifacts/release_report/v1.json",
-    "createdAt" : "2026-12-19T03:08:48.048954887Z"
+    "createdAt" : "2026-12-20T00:27:58.229991433Z"
   }, {
     "name" : "task:T2",
     "version" : 1,
     "sha256" : "6dbf4cd16692a63c40c2f59d5ce9dbfe3673d56b145213e226a923108220e6e8",
     "producer" : "design",
     "file" : "artifacts/task_T2/v1.json",
-    "createdAt" : "2026-12-19T03:08:31.714906748Z"
+    "createdAt" : "2026-12-20T00:27:40.662532969Z"
   }, {
     "name" : "proposal:release_readiness",
     "version" : 1,
-    "sha256" : "6cecf31e7e92f3e5e15986527fb4144d55ab63c32994ce5847d9048ddf7b41c0",
+    "sha256" : "fedf296ab567144ccab4b6907608fdaea338bb9fad71406d8519d31311d54a10",
     "producer" : "release_readiness",
     "file" : "artifacts/proposal_release_readiness/v1.json",
-    "createdAt" : "2026-12-19T03:08:48.026919471Z"
+    "createdAt" : "2026-12-20T00:27:58.210006097Z"
   }, {
     "name" : "task:T1",
     "version" : 1,
     "sha256" : "0391f8fe06d961455895154f704ccf34ef8328a96491ec6c1119fb6389d1a115",
     "producer" : "design",
     "file" : "artifacts/task_T1/v1.json",
-    "createdAt" : "2026-12-19T03:08:31.714543496Z"
+    "createdAt" : "2026-12-20T00:27:40.662176901Z"
   }, {
     "name" : "test_plan",
     "version" : 1,
     "sha256" : "0315456296513f31ee20ac17d95858ace10d217a5fb11451ced13562b97301bb",
     "producer" : "testing",
     "file" : "artifacts/test_plan/v1.json",
-    "createdAt" : "2026-12-19T03:08:34.879066097Z"
+    "createdAt" : "2026-12-20T00:27:43.855499986Z"
   }, {
     "name" : "docs_changes",
     "version" : 1,
     "sha256" : "f366709212b2c187cdd49c1d9cbbdef09c3335b2892d787bd7c6fb017c231030",
     "producer" : "documentation",
     "file" : "artifacts/docs_changes/v1.json",
-    "createdAt" : "2026-12-19T03:08:47.907144534Z"
+    "createdAt" : "2026-12-20T00:27:58.105692141Z"
   }, {
     "name" : "review",
     "version" : 1,
-    "sha256" : "c9b6617c27077599397a8853dc3a49f25b7b89a1848703a225b694f0838681d3",
+    "sha256" : "417b272b627273a2626c1abb019e3f19efe8ae3c46e0445c83f061792af8506e",
     "producer" : "code_review",
     "file" : "artifacts/review/v1.json",
-    "createdAt" : "2026-12-19T03:08:47.882230710Z"
+    "createdAt" : "2026-12-20T00:27:58.083548670Z"
   }, {
     "name" : "design",
     "version" : 1,
     "sha256" : "a65575efd232afdd855c04327723961fac7bbee86ba414c4b9c6f7c97b0f6c35",
     "producer" : "design",
     "file" : "artifacts/design/v1.json",
-    "createdAt" : "2026-12-19T03:08:31.712016252Z"
+    "createdAt" : "2026-12-20T00:27:40.658364710Z"
   }, {
     "name" : "test_report",
     "version" : 1,
-    "sha256" : "ca0a98300b4924d8feeb15f0259f571d0bd3b8eb02ac73b14441702890f443d5",
+    "sha256" : "0922e55f7e6ce2a1cc0cddffa1f4b407660df965786b164e8d3f0213bdf36221",
     "producer" : "build_and_test",
     "file" : "artifacts/test_report/v1.json",
-    "createdAt" : "2026-12-19T03:08:47.819758246Z"
+    "createdAt" : "2026-12-20T00:27:58.024936132Z"
   } ]
 }

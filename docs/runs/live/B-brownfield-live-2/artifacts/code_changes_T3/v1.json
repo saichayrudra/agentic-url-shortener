@@ -1,0 +1,6 @@
+{
+  "task" : "T3",
+  "summary" : "No edits are made. The design says RedirectController.redirect already returns ResponseEntity.status(HttpStatus.FOUND) with a Location header and CacheControl.noStore(). It also says the codebase has no 301, MOVED_PERMANENTLY, max-age, public or immutable directive. That satisfies AC2 and AC12 without code changes, and the deactivated and not-found responses stay as they are, so NF5 holds. I could not check this myself: the input listed no current file content for RedirectController.java. The design calls for one new file, a regression test at src/test/java/com/agentic/shortener/redirect/RedirectCachingIntegrationTest.java. I did not create it because the rules only allow writing under src/main/. The test-writing step or an owner of src/test should add it.",
+  "files" : [ ],
+  "editsHash" : "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+}

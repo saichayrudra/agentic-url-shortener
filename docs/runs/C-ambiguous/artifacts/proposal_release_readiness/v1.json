@@ -3,7 +3,7 @@
     "artifacts" : {
       "release_report" : {
         "recommendation" : "GO",
-        "workspaceHead" : "0f13c3a8affc681948d4224d8070d0b01a21a013",
+        "workspaceHead" : "1a9ededf85adce170272fe7696bc891ef7981416",
         "diffStat" : "README.md                                          |  5 +-\n .../shortener/config/DenylistProperties.java       | 16 +++++\n .../shortener/link/BlockedDomainException.java     |  9 +++\n .../com/agentic/shortener/link/DomainDenylist.java | 63 ++++++++++++++++++++\n .../com/agentic/shortener/link/LinkService.java    | 11 +++-\n .../shortener/web/GlobalExceptionHandler.java      |  6 ++\n .../link/DomainDenylistApiIntegrationTest.java     | 68 ++++++++++++++++++++++\n .../agentic/shortener/link/DomainDenylistTest.java | 35 +++++++++++\n 8 files changed, 210 insertions(+), 3 deletions(-)",
         "checks" : [ {
           "id" : "all-stages-succeeded",
@@ -47,9 +47,9 @@
     "summary" : "GO (8 checks)"
   },
   "inputs" : {
-    "review" : "e14b4e1a3c278afe9040d4db1df5a6f80f4a43f97892c8b6402b936ab66b6056",
+    "review" : "ea8d0358c1a9592aba9ef3c8b59b51ba4394f351007864919d88b63633bac699",
     "docs_changes" : "bb4bc66c19cc2f433c6a3d33585b826f55a9cb65b6f430e566ac43521c70197b",
-    "test_report" : "932287bb60518c7ae667a8722fc1933890e00aeeb243a9a3c058fab52b3edd03"
+    "test_report" : "b41b539634c4e5ef9b10940e95aecbfbf7d5cf2df2d9a85ffbd846e664caaf3b"
   },
   "risk" : "LOW"
 }

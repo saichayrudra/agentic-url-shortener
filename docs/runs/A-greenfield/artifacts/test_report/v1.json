@@ -184,6 +184,6 @@
     "id" : "com.agentic.shortener.web.RateLimiterTest#neverExceedsCapacityAfterLongIdle",
     "status" : "passed"
   } ],
-  "durationMillis" : 10620,
-  "workspaceHead" : "b9e0a6e8e5b8136a98757f8b4fe7472b3b5d8714"
+  "durationMillis" : 11199,
+  "workspaceHead" : "a78ed14b132e57e4cd6d35b9716f0f26bf4c5ccc"
 }

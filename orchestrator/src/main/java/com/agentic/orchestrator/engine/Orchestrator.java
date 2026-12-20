@@ -733,6 +733,7 @@ public class Orchestrator {
                             + failure.message();
                     nextReason.put(target, "route_back");
                 }
+                revertRoutedBackWork(decision.targets());
                 ns.status = NodeStatus.PENDING;
                 ns.feedback = null;
                 nextReason.put(nodeId, "rerun");
@@ -1011,6 +1012,37 @@ public class Orchestrator {
     }
 
     // ------------------------------------------------------------------ rollback, stop, completion
+
+    /**
+     * Reverts, at once and newest first, the commits of every route-back target and of every node
+     * built on top of one. Reverting lazily (when each node restarts) left the workspace
+     * inconsistent: in a live run T1 was reverted while T2, which depends on T1 and was still
+     * waiting, kept its commit, so an unrelated task (T3) failed its compile gate on T2's code and
+     * was blamed for it. Dependents re-run because the code they were written against changed.
+     */
+    private void revertRoutedBackWork(List<String> targets) {
+        java.util.Set<String> affected = new java.util.LinkedHashSet<>(targets);
+        boolean grew = true;
+        while (grew) {
+            grew = false;
+            for (NodeSpec n : state.graph.nodes) {
+                if (!affected.contains(n.id) && n.dependsOn.stream().anyMatch(affected::contains)
+                        && n.id.startsWith("code_generation:") && state.node(n.id).appliedCommit != null) {
+                    affected.add(n.id);
+                    NodeState d = state.node(n.id);
+                    d.status = NodeStatus.PENDING;
+                    d.feedback = "A task this one depends on is being reworked; re-apply this task on top of it.";
+                    nextReason.put(n.id, "route_back");
+                    grew = true;
+                }
+            }
+        }
+        affected.stream().map(state::node)
+                .filter(n -> n.appliedCommit != null)
+                .sorted(java.util.Comparator.comparing((NodeState n) -> n.finishedAt,
+                        java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())).reversed())
+                .forEach(n -> rollbackNode(n, "route_back"));
+    }
 
     private void rollbackNode(NodeState ns, String reason) {
         workspace.lock().lock();

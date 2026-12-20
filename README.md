@@ -28,7 +28,7 @@ or step by step:
 
 ```bash
 (cd url-shortener && mvn test && mvn spring-boot:run -Dspring-boot.run.profiles=local)   # the service on :8080
-(cd orchestrator && mvn package)                               # engine + 61 tests
+(cd orchestrator && mvn package)                               # engine + 62 tests
 java -jar orchestrator/target/orchestrator.jar run --scenario scenarios/B-brownfield
 java -jar orchestrator/target/orchestrator.jar run --scenario scenarios/C-ambiguous --decisions manual
 ```
@@ -51,7 +51,7 @@ Without the `local` profile the service refuses to start until `SHORTENER_ADMIN_
 | Suite | Count | Command |
 |---|---|---|
 | URL shortener unit and integration tests | 55 | `mvn test` in `url-shortener/` |
-| Orchestrator unit and engine tests | 61 | `mvn package` in `orchestrator/` |
+| Orchestrator unit and engine tests | 62 | `mvn package` in `orchestrator/` |
 | End-to-end scenario runs (real Maven builds inside each run) | 5 | `mvn test -Pscenarios` in `orchestrator/` |
 
 CI runs all three on Ubuntu and on Windows, and verifies every committed audit chain.
@@ -80,15 +80,17 @@ Full output: [`docs/runs/B-brownfield/console.txt`](docs/runs/B-brownfield/conso
 | Evidence | Agent answers | Human decisions | Builds, tests, gates, audit | Outcome |
 |---|---|---|---|---|
 | [A, B, B-fault, C](docs/runs/README.md) (replayed) | Written offline, labelled `provenance: authored-offline` everywhere | Scripted (`human-decisions.yaml`), labelled `scripted` | Real | A, B, C released; B-fault safe-stopped as intended |
-| [A, B live](docs/runs/live/README.md) | `claude-opus-5-5`, labelled `recorded-live` with prompt hashes | Made at the console by a person | Real | All three runs (A twice, B) safe-stopped before release |
+| [A, B live](docs/runs/live/README.md) | `claude-opus-5-5`, labelled `recorded-live` with prompt hashes | Made at the console by a person | Real | All four runs (A and B, twice each) safe-stopped before release |
 
 The replayed runs show the whole lifecycle end to end, deterministically and offline. The live
 runs show the engine meeting a real model: the model asked clarification questions the
-authored answers did not, made mistakes that retries fixed, and exposed four engine defects
-(answers truncated by the output budget, an empty "no change needed" answer rejected, an API
-error inside a stream misread, and prompt hashes that differed between Windows and Linux).
-All four are fixed with tests; the runs themselves were made before the fixes and are kept as
-recorded. The last live run ended when the API credit ran out, so scenario C was not run live.
+authored answers did not, made mistakes that retries and route-backs fixed (a stale approval
+re-approved by a person, test code that did not compile sent back to testing), and exposed
+five engine defects: answers truncated by the output budget, an empty "no change needed"
+answer rejected, an API error inside a stream misread, prompt hashes that differed between
+Windows and Linux, and a route-back that reverted a task while a task built on it kept its
+code. All five are fixed with tests; each run was made before the fixes that followed it and
+is kept as recorded. Scenario C was not run live.
 Record them again with `scripts\record-live.ps1 -Name "you"` (the key is read only from
 `ANTHROPIC_API_KEY`).
 

@@ -100,6 +100,31 @@ class OrchestratorTest {
     }
 
     @Test
+    void routeBackRevertsDependentTasksAtOnceNewestFirst() {
+        // Found live (scenario B): T1 was reverted while T2, built on T1, kept its commit, so the
+        // workspace no longer compiled and an unrelated task was blamed.
+        h.t2DependsOnT1 = true;
+        h.decisions(RELEASE_OK);
+        h.build.scripted.add(FakeBuildRunner.failing("demo.FeatureTest#a")); // owned by T1
+        Orchestrator o = h.create("dependents", "scripted");
+        assertThat(o.run()).isEqualTo(RunStatus.COMPLETED);
+
+        List<AuditEvent> ev = events(o);
+        int route = 0;
+        while (!ev.get(route).type().equals("route_decision")) {
+            route++;
+        }
+        assertThat(ev.get(route).data().path("targets").toString()).isEqualTo("[\"code_generation:T1\"]");
+        // the very next events revert T2 (newest) and then T1, before anything re-runs
+        assertThat(ev.get(route + 1).type()).isEqualTo("rollback");
+        assertThat(ev.get(route + 1).nodeId()).isEqualTo("code_generation:T2");
+        assertThat(ev.get(route + 2).type()).isEqualTo("rollback");
+        assertThat(ev.get(route + 2).nodeId()).isEqualTo("code_generation:T1");
+        assertThat(o.state().node("code_generation:T1").attempts).isEqualTo(2);
+        assertThat(o.state().node("code_generation:T2").attempts).isEqualTo(2);
+    }
+
+    @Test
     void sameFailureTwiceSafeStopsAndRestoresBaseline() {
         h.build.always = FakeBuildRunner.failing("demo.FeatureTest#a");
         Orchestrator o = h.create("stop", "scripted");

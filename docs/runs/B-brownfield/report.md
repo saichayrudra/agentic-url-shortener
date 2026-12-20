@@ -21,8 +21,8 @@
 | Rollback rate | 7.1% (1 rollbacks) |
 | Re-planned nodes | 0 |
 | Incidents / recovered | 1 / 1 |
-| MTTR | 12501 ms |
-| End-to-end latency | 28382 ms (28370 ms excluding 12 ms of human wait) |
+| MTTR | 12654 ms |
+| End-to-end latency | 28889 ms (28879 ms excluding 10 ms of human wait) |
 | Approvals requested / stale | 4 / 0 |
 | LLM calls | 9 (0 in, 0 out tokens) |
 
@@ -36,10 +36,10 @@
 | design |  | architecture | SUCCEEDED | 2 | 1 | APPROVED APR-2 | planning | design@v1#8dae603ba738 | APPROVAL_REJECTED |
 | code_generation |  | code-generation | SKIPPED | 0 | 0 | NOT_REQUIRED | design |  |  |
 | testing |  | testing | SUCCEEDED | 1 | 0 | NOT_REQUIRED | design | test_plan@v1#d39bcdabf09b |  |
-| build_and_test |  | build-test | SUCCEEDED | 2 | 0 | NOT_REQUIRED | testing, code_generation:T1, code_generation:T2 | test_report@v1#8a8b4304f98a | TEST_FAILURE |
-| code_review |  | code-review | SUCCEEDED | 1 | 0 | NOT_REQUIRED | build_and_test | review@v1#e59ab598dbe7 |  |
+| build_and_test |  | build-test | SUCCEEDED | 2 | 0 | NOT_REQUIRED | testing, code_generation:T1, code_generation:T2 | test_report@v1#f1cf797bd7b1 | TEST_FAILURE |
+| code_review |  | code-review | SUCCEEDED | 1 | 0 | NOT_REQUIRED | build_and_test | review@v1#eefeba950cb5 |  |
 | documentation |  | documentation | SUCCEEDED | 1 | 0 | NOT_REQUIRED | build_and_test | docs_changes@v1#bc28d47e1b72 |  |
-| release_readiness |  | release-readiness | SUCCEEDED | 1 | 0 | APPROVED APR-4 | code_review, documentation | release_report@v1#dd392a90e15e |  |
+| release_readiness |  | release-readiness | SUCCEEDED | 1 | 0 | APPROVED APR-4 | code_review, documentation | release_report@v1#76a0f5c48e23 |  |
 | code_generation:T1 | T1 | code-generation | SUCCEEDED | 1 | 0 | APPROVED APR-3 | design | code_changes:T1@v1#87b11ce038dd |  |
 | code_generation:T2 | T2 | code-generation | SUCCEEDED | 2 | 0 | NOT_REQUIRED | design, code_generation:T1 | code_changes:T2@v2#ceab757fbf50 |  |
 
@@ -56,7 +56,7 @@
 
 | Node | Failure | Opened | Recovered | Time to recover |
 |---|---|---|---|---|
-| build_and_test | TEST_FAILURE | 2026-12-19T03:09:04.641530061Z | 2026-12-19T03:09:17.142460295Z | 12501 ms |
+| build_and_test | TEST_FAILURE | 2026-12-20T00:28:15.077971649Z | 2026-12-20T00:28:27.731721531Z | 12654 ms |
 
 ## Release readiness: GO
 
