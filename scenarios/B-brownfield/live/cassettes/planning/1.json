@@ -1,0 +1,60 @@
+{
+  "key" : "planning/1",
+  "agent" : "planning",
+  "provenance" : "recorded-live",
+  "model" : "claude-opus-5-5",
+  "promptSha256" : "231adeca0109f36a638ab1aef84a779c4e882a58fc996b241d136e32254b4577",
+  "response" : {
+    "tasks" : [ {
+      "id" : "T1",
+      "title" : "Add nullable updated_at column to links and expose updatedAt in the link representation",
+      "dependsOn" : [ ],
+      "acceptanceCriteria" : [ "AC3", "AC10", "AC13", "AC14" ],
+      "files" : [ "src/main/resources/db/migration/V3__add_links_updated_at.sql", "src/main/java/com/agentic/shortener/link/Link.java", "src/main/java/com/agentic/shortener/link/LinkResponse.java" ],
+      "notes" : "V3 runs `ALTER TABLE links ADD COLUMN updated_at TIMESTAMP WITH TIME ZONE NULL`, using the same column type as created_at. It has no default and no backfill, so existing rows keep NULL. Link gets a nullable Instant updatedAt mapped to updated_at, with no @PreUpdate or auto-update annotation. That keeps deactivate and reactivate from touching it. Add a domain method such as changeDestination(String url, Instant now) that sets destination and updatedAt together. LinkResponse adds an updatedAt field, serialised as ISO-8601 UTC in the same way as createdAt, and emitted as null when unset (not omitted). It is filled wherever LinkResponse is built from a Link, so GET /api/v1/links/{code} and POST also expose it."
+    }, {
+      "id" : "T2",
+      "title" : "Implement admin PATCH /api/v1/links/{code} to change destination, with shared URL validation and resolver cache consistency",
+      "dependsOn" : [ "T1" ],
+      "acceptanceCriteria" : [ "AC1", "AC2", "AC3", "AC4", "AC5", "AC6", "AC7", "AC8", "AC9", "AC11", "AC13", "AC14" ],
+      "files" : [ "src/main/java/com/agentic/shortener/link/UpdateLinkRequest.java", "src/main/java/com/agentic/shortener/link/LinkController.java", "src/main/java/com/agentic/shortener/link/LinkService.java", "src/main/java/com/agentic/shortener/link/LinkResolver.java", "src/main/java/com/agentic/shortener/link/UrlValidator.java" ],
+      "notes" : "UpdateLinkRequest uses the same JSON field name and the same bean-validation annotations as the url field of CreateLinkRequest, so a missing or empty url produces an identical error. LinkController adds a PATCH handler on the same /api/v1/links/{code} mapping as DELETE. It invokes AdminKeyGuard first, exactly as the DELETE handler does, so a missing or wrong key is rejected before any lookup and nothing leaks about code existence. Only then does it validate the body and call LinkService.updateDestination(code, url). That method is @Transactional and does the following: \n1. Validates via the same UrlValidator call path used by create, throwing InvalidUrlException, which GlobalExceptionHandler maps identically. \n2. Loads the link or throws LinkNotFoundException (404). \n3. Calls link.changeDestination(url, Instant.now(clock)) and saves. \n4. Leaves the active flag, created_at and any other attributes untouched. \nIf UrlValidator logic currently lives partly in LinkService.create, extract it into UrlValidator so both paths call one component without changing behaviour. If LinkResolver caches code->destination, evict or refresh the entry for the code after the transaction commits, before the response is returned, so the next GET /{code} sees the new URL. Also confirm that the existing deactivate/reactivate code paths in LinkService do not modify updatedAt, and that reactivation resolves the currently stored destination."
+    }, {
+      "id" : "T3",
+      "title" : "Guarantee redirects are 302 with Cache-Control: no-store",
+      "dependsOn" : [ ],
+      "acceptanceCriteria" : [ "AC2", "AC12" ],
+      "files" : [ "src/main/java/com/agentic/shortener/redirect/RedirectController.java" ],
+      "notes" : "Ensure every redirect for an active link returns HttpStatus.FOUND (302) with a Location header and 'Cache-Control: no-store'. Replace any 301 or MOVED_PERMANENTLY and any max-age, public or immutable directives. Deactivated or not-found responses keep their current status and body, per NF5."
+    } ],
+    "sequencingRationale" : "T1 creates the schema column, the entity field and the response field that T2's update logic and response depend on, so T2 runs after T1. T3 only touches the redirect controller's status and headers and runs in parallel with both. Each task owns a disjoint set of files.",
+    "decisions" : [ {
+      "decision" : "Expose the operation as PATCH /api/v1/links/{code}, using the existing /api/v1 prefix.",
+      "rationale" : "Per A5, the path prefix follows the existing admin and deactivation endpoint (DELETE /api/v1/links/{code}). The PATCH method and its semantics are kept.",
+      "alternatives" : [ "PATCH /api/links/{code} literally as written in the ACs", "PUT /api/v1/links/{code}/destination" ]
+    }, {
+      "decision" : "Check the admin key before validating the body or looking up the code.",
+      "rationale" : "This satisfies NF2 and AC4/AC5. Unauthenticated requests get exactly the deactivation endpoint's response, with no data change and no hint about whether the code exists.",
+      "alternatives" : [ "Validate the body first, then authenticate" ]
+    }, {
+      "decision" : "updatedAt changes only through the new destination-change domain method. There is no JPA @PreUpdate or @LastModifiedDate.",
+      "rationale" : "A3 and AC14 require that deactivation and reactivation leave it unchanged, and AC10 requires null for links whose destination was never changed. The timestamp comes from the injected Clock (ClockConfig) as a UTC Instant.",
+      "alternatives" : [ "Use @LastModifiedDate auditing", "Initialise updated_at to created_at" ]
+    }, {
+      "decision" : "Use last-write-wins inside a single transaction, with no optimistic locking.",
+      "rationale" : "NF6 explicitly accepts last-write-wins. Setting destination and timestamp in one entity update within one transaction keeps them consistent. Adding @Version would change the schema and the existing behaviour.",
+      "alternatives" : [ "Add an @Version column and return 409 on conflict" ]
+    }, {
+      "decision" : "Evict or refresh the LinkResolver cache entry for the code synchronously after commit, before returning 200.",
+      "rationale" : "NF1 and AC2 require the very next redirect to use the new destination, with no stale window in any server-side cache.",
+      "alternatives" : [ "TTL-based expiry", "Disable resolver caching entirely" ]
+    }, {
+      "decision" : "Write a new migration V3__add_links_updated_at.sql that adds a nullable column with no default.",
+      "rationale" : "NF3 requires a forward-only, backward-compatible migration. Existing rows stay valid with NULL, which satisfies AC10. V1 and V2 are not edited.",
+      "alternatives" : [ "Add the column with a default of created_at" ]
+    } ]
+  },
+  "inputTokens" : 6020,
+  "outputTokens" : 3296,
+  "latencyMillis" : 28034
+}

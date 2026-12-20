@@ -1,0 +1,10 @@
+{
+  "mappings" : [ {
+    "ac" : "AC1",
+    "tests" : [ "com.agentic.shortener.link.DomainDenylistApiIntegrationTest#creatingALinkToADenylistedDomainIsRejected" ]
+  }, {
+    "ac" : "AC2",
+    "tests" : [ "com.agentic.shortener.link.DomainDenylistTest#blocksListedDomainsAndTheirSubdomainsCaseInsensitively", "com.agentic.shortener.link.DomainDenylistTest#doesNotBlockLookalikesOrOtherDomains", "com.agentic.shortener.link.DomainDenylistTest#rejectsMalformedEntriesAtStartup", "com.agentic.shortener.link.DomainDenylistApiIntegrationTest#otherDomainsIncludingLookalikesAreStillAccepted" ]
+  } ],
+  "strategy" : "Unit tests for the matcher's edge cases; API tests with a test-only denylist for the create path."
+}

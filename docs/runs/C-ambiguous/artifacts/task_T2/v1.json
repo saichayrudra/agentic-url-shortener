@@ -1,0 +1,28 @@
+{
+  "task" : {
+    "id" : "T2",
+    "title" : "Refuse denylisted destinations on create",
+    "dependsOn" : [ "T1" ],
+    "acceptanceCriteria" : [ "AC1" ],
+    "files" : [ "src/main/java/com/agentic/shortener/link/BlockedDomainException.java", "src/main/java/com/agentic/shortener/link/LinkService.java", "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java" ]
+  },
+  "design" : {
+    "id" : "T2",
+    "approach" : "LinkService gets DomainDenylist by constructor injection and checks it in create() right after UrlValidator, throwing BlockedDomainException; GlobalExceptionHandler maps it to 400 blocked_domain.",
+    "files" : [ {
+      "path" : "src/main/java/com/agentic/shortener/link/BlockedDomainException.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/LinkService.java",
+      "change" : "modify"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+      "change" : "modify"
+    } ]
+  },
+  "acceptanceCriteria" : [ {
+    "id" : "AC1",
+    "text" : "POST /api/v1/links with a destination whose host is a denylisted domain answers 400 with code blocked_domain and creates no link."
+  } ],
+  "constraints" : [ "No external calls and no new dependencies.", "The denylist is configuration (shortener.denylist.domains), empty by default, so existing deployments are unaffected.", "Error responses follow the existing problem+json format with a stable code." ]
+}

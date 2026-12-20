@@ -1,0 +1,109 @@
+{
+  "result" : {
+    "artifacts" : {
+      "code_changes:T1" : {
+        "task" : "T1",
+        "summary" : "Adds a forward-only V3 migration that adds a nullable updated_at column to links (same type as created_at: TIMESTAMP WITH TIME ZONE, no default, no backfill). Maps it on Link as a nullable Instant, with a changeDestination(targetUrl, now) domain method that sets destination and updatedAt together. There is no @PreUpdate or @UpdateTimestamp, so deactivate and reactivate leave it untouched. Adds updatedAt as the last component of LinkResponse, always serialised (null when unset) and filled in LinkResponse.from, so POST and GET both expose it. Existing files are changed with edit ops, fixing the previous 'create but the file already exists' error.",
+        "files" : [ {
+          "path" : "src/main/resources/db/migration/V3__add_links_updated_at.sql",
+          "op" : "create"
+        }, {
+          "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+          "op" : "edit"
+        }, {
+          "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+          "op" : "edit"
+        }, {
+          "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+          "op" : "edit"
+        }, {
+          "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+          "op" : "edit"
+        }, {
+          "path" : "src/main/java/com/agentic/shortener/link/LinkResponse.java",
+          "op" : "edit"
+        }, {
+          "path" : "src/main/java/com/agentic/shortener/link/LinkResponse.java",
+          "op" : "edit"
+        }, {
+          "path" : "src/main/java/com/agentic/shortener/link/LinkResponse.java",
+          "op" : "edit"
+        } ],
+        "editsHash" : "629d67fb6271f6c27a4d46666c76fdc1c4a2ed7137ea5250a852194bc7eb68d4"
+      }
+    },
+    "edits" : [ {
+      "path" : "src/main/resources/db/migration/V3__add_links_updated_at.sql",
+      "op" : "create",
+      "content" : "-- Adds a nullable last-modified timestamp for link destination changes.\n-- Forward-only and backward-compatible: no default, no backfill; existing rows keep NULL.\nALTER TABLE links ADD COLUMN updated_at TIMESTAMP WITH TIME ZONE NULL;\n"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+      "op" : "edit",
+      "find" : "import java.time.Instant;",
+      "replace" : "import java.time.Instant;\nimport java.util.Objects;"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+      "op" : "edit",
+      "find" : "    @Column(name = \"deactivated_at\")\n    private Instant deactivatedAt;\n",
+      "replace" : "    @Column(name = \"deactivated_at\")\n    private Instant deactivatedAt;\n\n    @Column(name = \"updated_at\")\n    private Instant updatedAt;\n"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+      "op" : "edit",
+      "find" : "    public Long getId() {",
+      "replace" : "    /**\n     * Changes the destination URL and records when it happened. Destination and timestamp are set together so\n     * every successful update leaves a consistent state. Status, expiry, alias flag and creation time are not touched.\n     */\n    public void changeDestination(String targetUrl, Instant now) {\n        this.targetUrl = Objects.requireNonNull(targetUrl, \"targetUrl must not be null\");\n        this.updatedAt = Objects.requireNonNull(now, \"now must not be null\");\n    }\n\n    public Long getId() {"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+      "op" : "edit",
+      "find" : "    public Instant getDeactivatedAt() {\n        return deactivatedAt;\n    }\n",
+      "replace" : "    public Instant getDeactivatedAt() {\n        return deactivatedAt;\n    }\n\n    public Instant getUpdatedAt() {\n        return updatedAt;\n    }\n"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/LinkResponse.java",
+      "op" : "edit",
+      "find" : "import java.time.Instant;",
+      "replace" : "import com.fasterxml.jackson.annotation.JsonInclude;\nimport java.time.Instant;"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/LinkResponse.java",
+      "op" : "edit",
+      "find" : "        String status) {",
+      "replace" : "        String status,\n        @JsonInclude(JsonInclude.Include.ALWAYS) Instant updatedAt) {"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/LinkResponse.java",
+      "op" : "edit",
+      "find" : "link.getExpiresAt(), status);",
+      "replace" : "link.getExpiresAt(), status, link.getUpdatedAt());"
+    } ],
+    "decisions" : [ {
+      "decision" : "Used TIMESTAMP WITH TIME ZONE for updated_at with no default and no backfill.",
+      "rationale" : "The task notes say created_at uses this type. A nullable column with no default keeps existing rows valid and leaves them NULL (AC10, NF3). The V1 migration was not visible in this context, so this type was not checked against it.",
+      "alternatives" : [ "Backfill updated_at = created_at", "Default CURRENT_TIMESTAMP" ]
+    }, {
+      "decision" : "updatedAt is set only by the explicit changeDestination method; there is no @PreUpdate or @UpdateTimestamp.",
+      "rationale" : "Lifecycle hooks would bump the timestamp on deactivate or reactivate, which AC14 forbids. Setting destination and timestamp together satisfies NF6.",
+      "alternatives" : [ "@UpdateTimestamp", "@PreUpdate callback" ]
+    }, {
+      "decision" : "Appended updatedAt as the last LinkResponse component, annotated @JsonInclude(ALWAYS).",
+      "rationale" : "This guarantees null is emitted rather than omitted, even if global inclusion settings change. Appending it last keeps the existing field order and limits churn for positional constructor callers (NF5).",
+      "alternatives" : [ "Rely on default Jackson inclusion", "Insert the field next to createdAt" ]
+    }, {
+      "decision" : "Did not modify LinkApiIntegrationTest.",
+      "rationale" : "The agent rules only allow writing under src/main/. Tests for AC10 and AC14 must be added by a step that is allowed to write test sources.",
+      "alternatives" : [ "Edit the test file despite the src/main restriction" ]
+    } ],
+    "declaredRisk" : "LOW",
+    "degraded" : false,
+    "summary" : "Adds a forward-only V3 migration that adds a nullable updated_at column to links (same type as created_at: TIMESTAMP WITH TIME ZONE, no default, no backfill). Maps it on Link as a nullable Instant, with a changeDestination(targetUrl, now) domain method that sets destination and updatedAt together. There is no @PreUpdate or @UpdateTimestamp, so deactivate and reactivate leave it untouched. Adds updatedAt as the last component of LinkResponse, always serialised (null when unset) and filled in LinkResponse.from, so POST and GET both expose it. Existing files are changed with edit ops, fixing the previous 'create but the file already exists' error."
+  },
+  "inputs" : {
+    "task:T1" : "7e7737d4b34b6691e76d98b4b69f45a6e3c509e23ae73bc99838052011be2d78"
+  },
+  "policy" : {
+    "findings" : [ {
+      "rule" : "schema-change",
+      "severity" : "HIGH",
+      "path" : "src/main/resources/db/migration/V3__add_links_updated_at.sql",
+      "message" : "database schema change"
+    } ],
+    "risk" : "HIGH"
+  },
+  "risk" : "HIGH"
+}

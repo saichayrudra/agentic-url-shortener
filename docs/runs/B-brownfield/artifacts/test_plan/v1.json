@@ -1,0 +1,13 @@
+{
+  "mappings" : [ {
+    "ac" : "AC1",
+    "tests" : [ "com.agentic.shortener.link.UpdateLinkApiIntegrationTest#updatesTheDestinationAndRecordsWhen" ]
+  }, {
+    "ac" : "AC2",
+    "tests" : [ "com.agentic.shortener.link.UpdateLinkApiIntegrationTest#redirectUsesTheNewDestinationImmediately" ]
+  }, {
+    "ac" : "AC3",
+    "tests" : [ "com.agentic.shortener.link.UpdateLinkApiIntegrationTest#rejectsInvalidUrlsMissingKeysUnknownAndDeactivatedLinks" ]
+  } ],
+  "strategy" : "Integration tests through MockMvc against the API contract. AC2 is tested the way it fails in production: serve the old destination first so it is cached, then update, then redirect again. Existing tests stay untouched and act as the regression suite."
+}

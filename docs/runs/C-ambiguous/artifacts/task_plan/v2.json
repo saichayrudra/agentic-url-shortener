@@ -1,0 +1,22 @@
+{
+  "tasks" : [ {
+    "id" : "T1",
+    "title" : "Denylist configuration and domain matcher",
+    "dependsOn" : [ ],
+    "acceptanceCriteria" : [ "AC2" ],
+    "files" : [ "src/main/java/com/agentic/shortener/config/DenylistProperties.java", "src/main/java/com/agentic/shortener/link/DomainDenylist.java" ]
+  }, {
+    "id" : "T2",
+    "title" : "Refuse denylisted destinations on create",
+    "dependsOn" : [ "T1" ],
+    "acceptanceCriteria" : [ "AC1" ],
+    "files" : [ "src/main/java/com/agentic/shortener/link/BlockedDomainException.java", "src/main/java/com/agentic/shortener/link/LinkService.java", "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java" ]
+  }, {
+    "id" : "T3",
+    "title" : "Refuse denylisted destinations on redirect",
+    "dependsOn" : [ "T2" ],
+    "acceptanceCriteria" : [ "AC3" ],
+    "files" : [ "src/main/java/com/agentic/shortener/link/LinkService.java" ]
+  } ],
+  "sequencingRationale" : "T1 and T2 are unchanged. T3 is new and depends on T2 because it uses the denylist field T2 adds to LinkService."
+}

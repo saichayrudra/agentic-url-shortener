@@ -1,0 +1,41 @@
+{
+  "task" : {
+    "id" : "T1",
+    "title" : "Add nullable updated_at column to links and expose updatedAt in the link representation",
+    "dependsOn" : [ ],
+    "acceptanceCriteria" : [ "AC3", "AC10", "AC13", "AC14" ],
+    "files" : [ "src/main/resources/db/migration/V3__add_links_updated_at.sql", "src/main/java/com/agentic/shortener/link/Link.java", "src/main/java/com/agentic/shortener/link/LinkResponse.java" ],
+    "notes" : "V3 runs `ALTER TABLE links ADD COLUMN updated_at TIMESTAMP WITH TIME ZONE NULL`, using the same column type as created_at. It has no default and no backfill, so existing rows keep NULL. Link gets a nullable Instant updatedAt mapped to updated_at, with no @PreUpdate or auto-update annotation. That keeps deactivate and reactivate from touching it. Add a domain method such as changeDestination(String url, Instant now) that sets destination and updatedAt together. LinkResponse adds an updatedAt field, serialised as ISO-8601 UTC in the same way as createdAt, and emitted as null when unset (not omitted). It is filled wherever LinkResponse is built from a Link, so GET /api/v1/links/{code} and POST also expose it."
+  },
+  "design" : {
+    "id" : "T1",
+    "approach" : "1. Read V1__create_links.sql and copy the exact column type used for created_at into V3 (e.g. TIMESTAMP WITH TIME ZONE). Write: ALTER TABLE links ADD COLUMN updated_at <type> NULL; with no default and no backfill.\n2. In Link, add the field `@Column(name = \"updated_at\") private Instant updatedAt;` with getter getUpdatedAt(). Add the domain method `public void changeDestination(String targetUrl, Instant now) { this.targetUrl = targetUrl; this.updatedAt = now; }`. It does not touch active, deactivatedAt, expiresAt or customAlias. Do not add @PreUpdate or @UpdateTimestamp. Link.deactivate() stays unchanged, so AC14 holds.\n3. In LinkResponse, append `@JsonInclude(JsonInclude.Include.ALWAYS) Instant updatedAt` as the last record component and fill it in LinkResponse.from from link.getUpdatedAt(). Appending it last limits churn for positional constructor callers. LinkResponse.from is currently the only constructor call site; grep the tests for `new LinkResponse(` to confirm.\n4. Tests:\n   - Migration and AC10: a newly created link has updatedAt null in the POST and GET responses, and the DB column is NULL (JdbcTemplate).\n   - AC14: deactivate leaves updated_at NULL.",
+    "files" : [ {
+      "path" : "src/main/resources/db/migration/V3__add_links_updated_at.sql",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+      "change" : "modify"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/LinkResponse.java",
+      "change" : "modify"
+    }, {
+      "path" : "src/test/java/com/agentic/shortener/link/LinkApiIntegrationTest.java",
+      "change" : "modify"
+    } ]
+  },
+  "acceptanceCriteria" : [ {
+    "id" : "AC3",
+    "text" : "After AC1, the database row for code C has destination B and a non-null updated_at. Its code, created_at and active status equal their values before the update."
+  }, {
+    "id" : "AC10",
+    "text" : "A newly created link, and any link existing before the migration, returns updatedAt = null in its API representation. Its database updated_at is NULL."
+  }, {
+    "id" : "AC13",
+    "text" : "Updating link C does not change any other link: rows for all other codes are byte-for-byte unchanged in destination, status, created_at and updated_at."
+  }, {
+    "id" : "AC14",
+    "text" : "Deactivating or reactivating a link does not change its updatedAt value."
+  } ],
+  "constraints" : [ "NF1: Consistency: the update is atomic. A redirect served after the update request returns uses the new destination. There is no window in which the old destination is served by this service after a successful response.", "NF2: Security: unauthenticated or wrongly authenticated requests must not change any data and must not reveal whether a code exists beyond what the deactivation endpoint already reveals.", "NF3: Schema change is delivered as a forward-only, backward-compatible database migration using the project's existing migration tool. It adds a nullable last-modified column, and existing rows remain valid.", "NF4: Timestamps are stored and returned in UTC, in the same format (ISO-8601) as the existing createdAt field.", "NF5: Behaviour and response formats of the existing create, redirect, deactivate and reactivate endpoints do not change, except for the added last-modified field and the 302 requirement in F8.", "NF6: Concurrent updates to the same link follow last-write-wins. Each successful update leaves the link in a consistent state (destination and timestamp from the same update)." ]
+}

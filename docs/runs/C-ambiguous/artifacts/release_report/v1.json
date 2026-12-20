@@ -1,0 +1,38 @@
+{
+  "recommendation" : "GO",
+  "workspaceHead" : "1a9ededf85adce170272fe7696bc891ef7981416",
+  "diffStat" : "README.md                                          |  5 +-\n .../shortener/config/DenylistProperties.java       | 16 +++++\n .../shortener/link/BlockedDomainException.java     |  9 +++\n .../com/agentic/shortener/link/DomainDenylist.java | 63 ++++++++++++++++++++\n .../com/agentic/shortener/link/LinkService.java    | 11 +++-\n .../shortener/web/GlobalExceptionHandler.java      |  6 ++\n .../link/DomainDenylistApiIntegrationTest.java     | 68 ++++++++++++++++++++++\n .../agentic/shortener/link/DomainDenylistTest.java | 35 +++++++++++\n 8 files changed, 210 insertions(+), 3 deletions(-)",
+  "checks" : [ {
+    "id" : "all-stages-succeeded",
+    "passed" : true,
+    "detail" : "every stage before release succeeded"
+  }, {
+    "id" : "tests-green",
+    "passed" : true,
+    "detail" : "61 tests run, 0 failures"
+  }, {
+    "id" : "tested-code-is-released-code",
+    "passed" : true,
+    "detail" : "only documentation changed after the tested commit"
+  }, {
+    "id" : "review-approved",
+    "passed" : true,
+    "detail" : "review verdict APPROVE"
+  }, {
+    "id" : "no-pending-approvals",
+    "passed" : true,
+    "detail" : "no approvals waiting"
+  }, {
+    "id" : "approvals-current",
+    "passed" : true,
+    "detail" : "every high-impact change was approved as applied"
+  }, {
+    "id" : "audit-chain-valid",
+    "passed" : true,
+    "detail" : "161 events, chain intact"
+  }, {
+    "id" : "docs-not-degraded",
+    "passed" : true,
+    "detail" : "docs written"
+  } ]
+}

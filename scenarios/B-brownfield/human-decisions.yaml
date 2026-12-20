@@ -1,0 +1,22 @@
+# Scripted human decisions for the unattended demo run (recorded in the audit as scripted).
+decisions:
+  - node: design
+    kind: CHANGE_APPROVAL
+    decision: REJECT
+    by: tech-lead
+    comment: "Out of scope: no history table and no new entity. Add a nullable updated_at column on links and keep the change minimal."
+  - node: design
+    kind: CHANGE_APPROVAL
+    decision: APPROVE
+    by: tech-lead
+    comment: "Minimal schema change, cache eviction called out. Approved."
+  - node: code_generation:T1
+    kind: CHANGE_APPROVAL
+    decision: APPROVE
+    by: dba
+    comment: "V3 is additive and nullable; safe for online migration."
+  - node: release_readiness
+    kind: RELEASE
+    decision: APPROVE
+    by: release-manager
+    comment: "Regression suite green after the cache fix."

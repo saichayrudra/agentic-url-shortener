@@ -1,0 +1,312 @@
+diff --git a/README.md b/README.md
+index 7fa3ae2..0cc24fd 100644
+--- a/README.md
++++ b/README.md
+@@ -17,11 +17,11 @@ the visitor salt is a placeholder (`InsecureDefaultsCheck`).
+ 
+ | Method | Path | Purpose | Success | Errors (`code`) |
+ |---|---|---|---|---|
+-| POST | `/api/v1/links` | Create a link (`url`, optional `alias`, `expiresAt`) | 201 + `Location` | 400 `invalid_url`, `invalid_request`; 409 `alias_conflict`; 429 `rate_limited` |
++| POST | `/api/v1/links` | Create a link (`url`, optional `alias`, `expiresAt`) | 201 + `Location` | 400 `invalid_url`, `invalid_request`, `blocked_domain`; 409 `alias_conflict`; 429 `rate_limited` |
+ | GET | `/api/v1/links/{code}` | Link details and status | 200 | 404 `not_found` |
+ | DELETE | `/api/v1/links/{code}` | Deactivate (needs `X-Admin-Key`) | 204 | 401 `unauthorized`; 404 `not_found` |
+ | GET | `/api/v1/links/{code}/stats?days=30` | Click analytics (needs `X-Admin-Key`) | 200 | 401, 404 |
+-| GET | `/{code}` | Redirect | 302 | 404 `not_found`; 410 `gone` (expired or deactivated) |
++| GET | `/{code}` | Redirect | 302 | 404 `not_found`; 410 `gone` (expired, deactivated or destination denylisted) |
+ 
+ Errors are RFC 7807 problem documents with a stable `code` property.
+ 
+@@ -34,6 +34,7 @@ Errors are RFC 7807 problem documents with a stable `code` property.
+ | `shortener.clicks.visitor-salt` | `SHORTENER_VISITOR_SALT` | `change-me-visitor-salt` (placeholder; startup fails outside `local`) |
+ | `shortener.rate-limit.capacity` / `refill-per-minute` | | 20 / 20 per client IP |
+ | `shortener.block-private-hosts` | | `true` |
++| `shortener.denylist.domains` | | empty. Comma-separated domains; each also blocks its subdomains. Applies to new links and to redirects of existing ones |
+ 
+ ## Design notes
+ 
+diff --git a/src/main/java/com/agentic/shortener/config/DenylistProperties.java b/src/main/java/com/agentic/shortener/config/DenylistProperties.java
+new file mode 100644
+index 0000000..1c745ab
+--- /dev/null
++++ b/src/main/java/com/agentic/shortener/config/DenylistProperties.java
+@@ -0,0 +1,16 @@
++package com.agentic.shortener.config;
++
++import java.util.List;
++import org.springframework.boot.context.properties.ConfigurationProperties;
++
++/**
++ * Destination domains the service refuses to shorten, maintained by the security team in
++ * configuration (shortener.denylist.domains). A listed domain also covers its subdomains.
++ */
++@ConfigurationProperties(prefix = "shortener.denylist")
++public record DenylistProperties(List<String> domains) {
++
++    public DenylistProperties {
++        domains = domains == null ? List.of() : List.copyOf(domains);
++    }
++}
+diff --git a/src/main/java/com/agentic/shortener/link/BlockedDomainException.java b/src/main/java/com/agentic/shortener/link/BlockedDomainException.java
+new file mode 100644
+index 0000000..1ecace5
+--- /dev/null
++++ b/src/main/java/com/agentic/shortener/link/BlockedDomainException.java
+@@ -0,0 +1,9 @@
++package com.agentic.shortener.link;
++
++/** The destination is on the security team's denylist. Answered as 400 with code blocked_domain. */
++public class BlockedDomainException extends RuntimeException {
++
++    public BlockedDomainException(String domain) {
++        super("destinations on " + domain + " are not allowed");
++    }
++}
+diff --git a/src/main/java/com/agentic/shortener/link/DomainDenylist.java b/src/main/java/com/agentic/shortener/link/DomainDenylist.java
+new file mode 100644
+index 0000000..728b880
+--- /dev/null
++++ b/src/main/java/com/agentic/shortener/link/DomainDenylist.java
+@@ -0,0 +1,63 @@
++package com.agentic.shortener.link;
++
++import com.agentic.shortener.config.DenylistProperties;
++import java.net.URI;
++import java.util.LinkedHashSet;
++import java.util.Locale;
++import java.util.Optional;
++import java.util.Set;
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
++import org.springframework.stereotype.Component;
++
++/**
++ * Matches a destination's host against the configured denylist. "evil.example" blocks
++ * evil.example and any subdomain (a.b.evil.example) but not lookalikes such as notevil.example.
++ * Matching is case-insensitive and ignores a trailing dot in the host.
++ */
++@Component
++public class DomainDenylist {
++
++    private static final Logger log = LoggerFactory.getLogger(DomainDenylist.class);
++
++    private final Set<String> domains = new LinkedHashSet<>();
++
++    public DomainDenylist(DenylistProperties properties) {
++        for (String raw : properties.domains()) {
++            String d = normalize(raw.startsWith("*.") ? raw.substring(2) : raw);
++            if (d.isEmpty() || !d.contains(".")) {
++                throw new IllegalStateException("invalid denylist entry '" + raw + "': expected a domain like example.com");
++            }
++            domains.add(d);
++        }
++        log.info("domain denylist loaded with {} entries", domains.size());
++    }
++
++    /** Returns the denylisted domain that covers the url's host, if any. */
++    public Optional<String> match(String url) {
++        String host;
++        try {
++            host = URI.create(url).getHost();
++        } catch (IllegalArgumentException e) {
++            return Optional.empty();
++        }
++        if (host == null) {
++            return Optional.empty();
++        }
++        String h = normalize(host);
++        for (String d : domains) {
++            if (h.equals(d) || h.endsWith("." + d)) {
++                return Optional.of(d);
++            }
++        }
++        return Optional.empty();
++    }
++
++    private static String normalize(String s) {
++        String v = s.strip().toLowerCase(Locale.ROOT);
++        while (v.endsWith(".")) {
++            v = v.substring(0, v.length() - 1);
++        }
++        return v;
++    }
++}
+diff --git a/src/main/java/com/agentic/shortener/link/LinkService.java b/src/main/java/com/agentic/shortener/link/LinkService.java
+index 73d6560..769e301 100644
+--- a/src/main/java/com/agentic/shortener/link/LinkService.java
++++ b/src/main/java/com/agentic/shortener/link/LinkService.java
+@@ -16,19 +16,24 @@ public class LinkService {
+     private final UrlValidator urlValidator;
+     private final ShortenerProperties properties;
+     private final Clock clock;
++    private final DomainDenylist denylist;
+ 
+     public LinkService(LinkRepository repository, LinkResolver resolver, CodeGenerator codeGenerator,
+-            UrlValidator urlValidator, ShortenerProperties properties, Clock clock) {
++            UrlValidator urlValidator, ShortenerProperties properties, Clock clock, DomainDenylist denylist) {
+         this.repository = repository;
+         this.resolver = resolver;
+         this.codeGenerator = codeGenerator;
+         this.urlValidator = urlValidator;
+         this.properties = properties;
+         this.clock = clock;
++        this.denylist = denylist;
+     }
+ 
+     public LinkResponse create(CreateLinkRequest request) {
+         String url = urlValidator.validate(request.url());
++        denylist.match(url).ifPresent(domain -> {
++            throw new BlockedDomainException(domain);
++        });
+         Instant now = clock.instant();
+         if (request.expiresAt() != null && !request.expiresAt().isAfter(now)) {
+             throw new IllegalArgumentException("expiresAt must be in the future");
+@@ -85,6 +90,10 @@ public class LinkService {
+         if (!link.active()) {
+             throw new LinkGoneException(code, "deactivated");
+         }
++        // Checked on every redirect, so adding a domain to the denylist also stops existing links.
++        if (denylist.match(link.targetUrl()).isPresent()) {
++            throw new LinkGoneException(code, "blocked");
++        }
+         if (link.expiresAt() != null && !clock.instant().isBefore(link.expiresAt())) {
+             throw new LinkGoneException(code, "expired");
+         }
+diff --git a/src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java b/src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java
+index 7c5f5ce..4faa7f7 100644
+--- a/src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java
++++ b/src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java
+@@ -1,6 +1,7 @@
+ package com.agentic.shortener.web;
+ 
+ import com.agentic.shortener.link.AliasConflictException;
++import com.agentic.shortener.link.BlockedDomainException;
+ import com.agentic.shortener.link.InvalidUrlException;
+ import com.agentic.shortener.link.LinkGoneException;
+ import com.agentic.shortener.link.LinkNotFoundException;
+@@ -25,6 +26,11 @@ public class GlobalExceptionHandler {
+         return problem(HttpStatus.BAD_REQUEST, "invalid_url", e.getMessage());
+     }
+ 
++    @ExceptionHandler(BlockedDomainException.class)
++    ProblemDetail blockedDomain(BlockedDomainException e) {
++        return problem(HttpStatus.BAD_REQUEST, "blocked_domain", e.getMessage());
++    }
++
+     @ExceptionHandler(IllegalArgumentException.class)
+     ProblemDetail badRequest(IllegalArgumentException e) {
+         return problem(HttpStatus.BAD_REQUEST, "invalid_request", e.getMessage());
+diff --git a/src/test/java/com/agentic/shortener/link/DomainDenylistApiIntegrationTest.java b/src/test/java/com/agentic/shortener/link/DomainDenylistApiIntegrationTest.java
+new file mode 100644
+index 0000000..f715c9c
+--- /dev/null
++++ b/src/test/java/com/agentic/shortener/link/DomainDenylistApiIntegrationTest.java
+@@ -0,0 +1,68 @@
++package com.agentic.shortener.link;
++
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
++
++import com.agentic.shortener.support.MutableClock;
++import com.agentic.shortener.support.TestClockConfig;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
++import org.springframework.context.annotation.Import;
++import org.springframework.http.MediaType;
++import org.springframework.test.context.ActiveProfiles;
++import org.springframework.test.web.servlet.MockMvc;
++import org.springframework.test.web.servlet.ResultActions;
++
++@SpringBootTest(properties = "shortener.denylist.domains=evil.example,phish.example")
++@AutoConfigureMockMvc
++@ActiveProfiles("test")
++@Import(TestClockConfig.class)
++class DomainDenylistApiIntegrationTest {
++
++    @Autowired
++    MockMvc mvc;
++
++    @Autowired
++    LinkRepository repository;
++
++    @Autowired
++    MutableClock clock;
++
++    private ResultActions create(String url, String alias) throws Exception {
++        return mvc.perform(post("/api/v1/links").contentType(MediaType.APPLICATION_JSON)
++                .content("{\"url\":\"" + url + "\",\"alias\":\"" + alias + "\"}"));
++    }
++
++    @Test
++    void creatingALinkToADenylistedDomainIsRejected() throws Exception {
++        create("https://evil.example/login", "deny-direct")
++                .andExpect(status().isBadRequest())
++                .andExpect(jsonPath("$.code").value("blocked_domain"));
++        create("https://shop.SUB.Phish.Example/cart", "deny-sub")
++                .andExpect(status().isBadRequest())
++                .andExpect(jsonPath("$.code").value("blocked_domain"));
++        mvc.perform(get("/api/v1/links/deny-direct")).andExpect(status().isNotFound());
++    }
++
++    @Test
++    void otherDomainsIncludingLookalikesAreStillAccepted() throws Exception {
++        create("https://notevil.example/", "deny-lookalike").andExpect(status().isCreated());
++        create("https://example.com/evil.example", "deny-path").andExpect(status().isCreated());
++    }
++
++    @Test
++    void existingLinksToADenylistedDomainStopRedirecting() throws Exception {
++        // a link stored before its domain was put on the denylist
++        repository.saveAndFlush(new Link("legacy-bad", "https://login.evil.example/x", true, clock.instant(), null));
++        repository.saveAndFlush(new Link("legacy-ok", "https://example.org/fine", true, clock.instant(), null));
++
++        mvc.perform(get("/legacy-bad"))
++                .andExpect(status().isGone())
++                .andExpect(jsonPath("$.code").value("gone"));
++        mvc.perform(get("/legacy-ok")).andExpect(status().isFound());
++    }
++}
+diff --git a/src/test/java/com/agentic/shortener/link/DomainDenylistTest.java b/src/test/java/com/agentic/shortener/link/DomainDenylistTest.java
+new file mode 100644
+index 0000000..de538e0
+--- /dev/null
++++ b/src/test/java/com/agentic/shortener/link/DomainDenylistTest.java
+@@ -0,0 +1,35 @@
++package com.agentic.shortener.link;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
++
++import com.agentic.shortener.config.DenylistProperties;
++import java.util.List;
++import org.junit.jupiter.api.Test;
++
++class DomainDenylistTest {
++
++    private final DomainDenylist denylist = new DomainDenylist(new DenylistProperties(List.of("evil.example", "*.Phish.Example.")));
++
++    @Test
++    void blocksListedDomainsAndTheirSubdomainsCaseInsensitively() {
++        assertThat(denylist.match("https://evil.example/x")).contains("evil.example");
++        assertThat(denylist.match("https://a.b.EVIL.example/x")).contains("evil.example");
++        assertThat(denylist.match("https://login.phish.example./")).contains("phish.example");
++        assertThat(denylist.match("https://phish.example:8443/a?b=c")).contains("phish.example");
++    }
++
++    @Test
++    void doesNotBlockLookalikesOrOtherDomains() {
++        assertThat(denylist.match("https://notevil.example/")).isEmpty();
++        assertThat(denylist.match("https://evil.example.com/")).isEmpty();
++        assertThat(denylist.match("https://example.com/evil.example")).isEmpty();
++        assertThat(new DomainDenylist(new DenylistProperties(null)).match("https://evil.example/")).isEmpty();
++    }
++
++    @Test
++    void rejectsMalformedEntriesAtStartup() {
++        assertThatThrownBy(() -> new DomainDenylist(new DenylistProperties(List.of("localhost"))))
++                .isInstanceOf(IllegalStateException.class);
++    }
++}

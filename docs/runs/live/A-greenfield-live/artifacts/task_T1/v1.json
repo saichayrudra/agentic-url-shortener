@@ -1,0 +1,43 @@
+{
+  "task" : {
+    "id" : "T1",
+    "title" : "Make the rate limiter usable per item and exempt the bulk path from per-request limiting",
+    "dependsOn" : [ ],
+    "acceptanceCriteria" : [ "AC9", "AC10", "AC11", "AC12", "AC14", "AC16", "AC17" ],
+    "files" : [ "src/main/java/com/agentic/shortener/web/RateLimiter.java", "src/main/java/com/agentic/shortener/web/RateLimitFilter.java" ]
+  },
+  "design" : {
+    "id" : "T1",
+    "approach" : "RateLimiter changes:\n- Keep the existing 3-arg constructor so RateLimiterTest is unaffected.\n- Annotate the class with @Component.\n- Add an @Autowired constructor RateLimiter(ShortenerProperties, Clock) that reads rateLimit().capacity() and refillPerMinute().\n- Keep tryAcquire(key) as the atomic acquire. It synchronizes on the bucket, so concurrent bulk and single callers are serialized per key.\n- Add public void release(String key). It synchronizes on the bucket, refills, then sets tokens = min(capacity, tokens + 1). It does nothing if no bucket exists.\n\nRateLimitFilter changes:\n- Inject the RateLimiter bean instead of constructing one.\n- Add public static final String RATE_LIMITED_CODE = \"rate_limited\" and use it in the 429 body.\n- Add public static String clientKey(HttpServletRequest), which returns request.getRemoteAddr(). This is the same key as today, and no X-Forwarded-For is honoured.\n- Add public boolean isEnabled(), or expose enabled via the properties.\n- Keep shouldNotFilter matching exactly POST /api/v1/links. The bulk path is then explicitly not charged per request (a comment documents this), because quota is charged per item by BulkLinkService.\n- The single endpoint has no authentication today, so authentication behaviour is untouched. Bulk gets identical treatment for AC16.",
+    "files" : [ {
+      "path" : "src/main/java/com/agentic/shortener/web/RateLimiter.java",
+      "change" : "modify"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/web/RateLimitFilter.java",
+      "change" : "modify"
+    } ]
+  },
+  "acceptanceCriteria" : [ {
+    "id" : "AC9",
+    "text" : "Given a caller with remaining quota Q=5, POST 3 valid items. Expect 3 successes, and the remaining quota afterwards equals 2. A subsequent single-link creation succeeds twice and then is rejected by the existing rate limit."
+  }, {
+    "id" : "AC10",
+    "text" : "Given a caller with remaining quota Q=3, POST 5 valid items. Expect HTTP 200. Items 0 to 2 succeed. Items 3 and 4 fail with the same rate-limit error code used by single-link creation. Exactly 3 new link rows exist, and a subsequent single-link creation is rejected by the rate limit."
+  }, {
+    "id" : "AC11",
+    "text" : "Given a caller with remaining quota Q=2, POST 4 items where item 0 is invalid and items 1 to 3 are valid. Expect item 0 to fail with its validation error, items 1 and 2 to succeed, and item 3 to fail with the rate-limit error code. Failed items do not consume quota."
+  }, {
+    "id" : "AC12",
+    "text" : "Given a caller with remaining quota 0, POST 3 valid items. Expect HTTP 200 with all 3 items failed with the rate-limit error code, and no new link rows."
+  }, {
+    "id" : "AC14",
+    "text" : "Given a caller with remaining quota Q=10, send two bulk requests of 10 valid items each concurrently. Expect exactly 10 successful items in total across both responses and exactly 10 new link rows."
+  }, {
+    "id" : "AC16",
+    "text" : "Send an unauthenticated or unauthorized request to the bulk endpoint. Expect the same rejection status and behavior that the single-link endpoint gives for the same credentials. No links are created."
+  }, {
+    "id" : "AC17",
+    "text" : "Existing single-link creation tests pass unchanged."
+  } ],
+  "constraints" : [ "Quota accounting must be atomic and concurrency-safe. Concurrent bulk and single requests from the same caller must never create more links in total than the quota allows.", "Bulk creation must not bypass any abuse protection that applies to single-link creation, such as rate limits, quotas, URL validation and blocklists, or authentication.", "Each item is persisted independently. A failure in one item must not roll back previously created items in the same request.", "A 100-item request should complete within the service's normal request timeout under nominal load.", "Single-link creation behavior and its API contract remain unchanged." ]
+}

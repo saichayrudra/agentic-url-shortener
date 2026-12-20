@@ -1,0 +1,8 @@
+# Scripted human decisions for the unattended demo run. Each one is recorded in the audit log
+# with source "scripted:human-decisions.yaml". Run with --decisions manual to decide yourself.
+decisions:
+  - node: release_readiness
+    kind: RELEASE
+    decision: APPROVE
+    by: release-manager
+    comment: "GO report reviewed; tests and audit chain verified"

@@ -1,0 +1,5 @@
+{
+  "summary" : "README: blocked_domain error, 410 for denylisted destinations, denylist configuration",
+  "degraded" : false,
+  "files" : [ "README.md", "README.md", "README.md" ]
+}

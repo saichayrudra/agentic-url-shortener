@@ -1,0 +1,6 @@
+# Keep LF everywhere (also on Windows checkouts): the orchestrator applies exact text edits and
+# hashes file contents, so line endings must not change between machines.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.jar binary

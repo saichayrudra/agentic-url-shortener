@@ -1,0 +1,63 @@
+{
+  "title" : "Bulk short-link creation API with per-item results",
+  "summary" : "Add an API endpoint that creates up to 100 short links in one request. Each item is validated and created exactly as a single-link creation would be, including custom alias rules. Items are independent: a failing item does not prevent the others from being created. The response reports success or failure for every item, with the reason for each failure. Each created link consumes one unit of the same quota used by single-link creation. Items are processed in order. Once the quota is exhausted, the remaining items are marked failed with the rate-limit error code, and the response is still HTTP 200.",
+  "changeType" : "brownfield-enhancement",
+  "functional" : [ "Expose a bulk creation endpoint that accepts a JSON array of link-creation items. Each item has the same fields as the existing single-link creation request (target URL, optional custom alias, and any other fields the single endpoint supports).", "Accept between 1 and 100 items per request. Reject requests with 0 items or more than 100 items as a whole with HTTP 400, creating no links.", "Process items sequentially in request order.", "Validate each item with the same rules as single-link creation, including URL validation, any blocklist or abuse checks, and custom alias format and uniqueness rules.", "Make items independent: if one item fails validation or creation, the remaining items are still attempted, and successfully created items are persisted.", "Consume one unit of the caller's existing single-link creation quota for each successfully created item.", "Once the quota is exhausted, do not attempt any further items. Mark every remaining item as failed with the same rate-limit error code used by single-link creation.", "Return HTTP 200 for any well-formed request within the size limit, including when some or all items fail.", "Return one result per input item, in input order, each including the item's zero-based index.", "A successful result includes the same link data the single-link endpoint returns (at least the short code/alias and the short URL).", "A failed result includes a machine-readable error code and a human-readable message. These reuse the error codes the single-link endpoint uses for the same failure.", "Include summary counts of succeeded and failed items in the response." ],
+  "nonFunctional" : [ "Quota accounting must be atomic and concurrency-safe. Concurrent bulk and single requests from the same caller must never create more links in total than the quota allows.", "Bulk creation must not bypass any abuse protection that applies to single-link creation, such as rate limits, quotas, URL validation and blocklists, or authentication.", "Each item is persisted independently. A failure in one item must not roll back previously created items in the same request.", "A 100-item request should complete within the service's normal request timeout under nominal load.", "Single-link creation behavior and its API contract remain unchanged." ],
+  "acceptanceCriteria" : [ {
+    "id" : "AC1",
+    "text" : "Given a caller with sufficient quota, POST 3 valid items without aliases to the bulk endpoint. Expect HTTP 200 and 3 results in input order (indexes 0, 1, 2), all successful, each with a short code. Each short code resolves via the existing redirect endpoint to its target URL. The database contains exactly 3 new link rows."
+  }, {
+    "id" : "AC2",
+    "text" : "POST a request containing 101 items. Expect HTTP 400. No link rows are created and no quota is consumed."
+  }, {
+    "id" : "AC3",
+    "text" : "POST a request with an empty items array. Expect HTTP 400. No link rows are created."
+  }, {
+    "id" : "AC4",
+    "text" : "POST exactly 100 valid items with sufficient quota. Expect HTTP 200, 100 successful results, and 100 new link rows."
+  }, {
+    "id" : "AC5",
+    "text" : "POST 3 items where item 1 has an invalid target URL. Expect HTTP 200. Items 0 and 2 succeed and are persisted. Item 1 has status failed, with the same error code the single-link endpoint returns for an invalid URL and a non-empty message. Exactly 2 new link rows exist."
+  }, {
+    "id" : "AC6",
+    "text" : "POST 2 items where item 0 uses a custom alias that already exists in the database. Expect item 0 to fail with the same alias-conflict error code the single-link endpoint returns. Item 1 succeeds. The existing alias row is unchanged."
+  }, {
+    "id" : "AC7",
+    "text" : "POST an item with a custom alias that violates alias format rules. Expect that item to fail with the same error code the single-link endpoint returns for that alias. A valid, unused custom alias in another item succeeds, and the created link uses exactly that alias."
+  }, {
+    "id" : "AC8",
+    "text" : "POST 2 items with the same unused custom alias. Expect item 0 to succeed with that alias and item 1 to fail with the alias-conflict error code."
+  }, {
+    "id" : "AC9",
+    "text" : "Given a caller with remaining quota Q=5, POST 3 valid items. Expect 3 successes, and the remaining quota afterwards equals 2. A subsequent single-link creation succeeds twice and then is rejected by the existing rate limit."
+  }, {
+    "id" : "AC10",
+    "text" : "Given a caller with remaining quota Q=3, POST 5 valid items. Expect HTTP 200. Items 0 to 2 succeed. Items 3 and 4 fail with the same rate-limit error code used by single-link creation. Exactly 3 new link rows exist, and a subsequent single-link creation is rejected by the rate limit."
+  }, {
+    "id" : "AC11",
+    "text" : "Given a caller with remaining quota Q=2, POST 4 items where item 0 is invalid and items 1 to 3 are valid. Expect item 0 to fail with its validation error, items 1 and 2 to succeed, and item 3 to fail with the rate-limit error code. Failed items do not consume quota."
+  }, {
+    "id" : "AC12",
+    "text" : "Given a caller with remaining quota 0, POST 3 valid items. Expect HTTP 200 with all 3 items failed with the rate-limit error code, and no new link rows."
+  }, {
+    "id" : "AC13",
+    "text" : "Given a target URL that single-link creation rejects through an abuse or blocklist check, submit it as a bulk item. Expect that item to fail with the same error code, and no link row is created for it."
+  }, {
+    "id" : "AC14",
+    "text" : "Given a caller with remaining quota Q=10, send two bulk requests of 10 valid items each concurrently. Expect exactly 10 successful items in total across both responses and exactly 10 new link rows."
+  }, {
+    "id" : "AC15",
+    "text" : "The response includes succeeded and failed counts that equal the number of successful and failed per-item results."
+  }, {
+    "id" : "AC16",
+    "text" : "Send an unauthenticated or unauthorized request to the bulk endpoint. Expect the same rejection status and behavior that the single-link endpoint gives for the same credentials. No links are created."
+  }, {
+    "id" : "AC17",
+    "text" : "Existing single-link creation tests pass unchanged."
+  } ],
+  "assumptions" : [ "The endpoint is POST /api/links/bulk, or the bulk equivalent of the existing single-link creation path. The request body is {\"items\": [ ...single-link request objects... ]}.", "The quota is keyed to the same caller identity (API key, user, or IP) that single-link creation uses.", "Only successfully created items consume quota (per Q1: 'each created item'). Items that fail validation do not.", "Request-level failures (malformed JSON, invalid size, auth failure) are returned with the existing non-200 status codes and create nothing. HTTP 200 applies only to well-formed, authorized requests within the size limit.", "When the quota is already exhausted at the start of the request, the response is still HTTP 200 with every item failed with the rate-limit error code. This follows the Q2 rule that rate-limit exhaustion within bulk returns 200.", "Duplicate aliases within a single batch are handled as if the items were submitted sequentially: the first wins and later duplicates fail with the alias-conflict error.", "Duplicate target URLs within a batch are treated the same as repeated single-link calls with the same URL. Whatever the single endpoint does (create a new link or reuse an existing one) applies per item.", "Per-item error codes and messages reuse the existing single-link error vocabulary. The only new error code is the request-level size violation, if no suitable code exists already." ],
+  "outOfScope" : [ "Spreadsheet or CSV upload and parsing. The API accepts JSON only.", "Asynchronous or background batch processing and job status endpoints.", "All-or-nothing transactional mode.", "Bulk update or bulk delete of links.", "Changes to quota limits, quota windows, or single-link creation behavior.", "Idempotency keys or retry de-duplication for bulk requests.", "UI changes." ],
+  "openQuestions" : [ ],
+  "requirementVersion" : 2
+}

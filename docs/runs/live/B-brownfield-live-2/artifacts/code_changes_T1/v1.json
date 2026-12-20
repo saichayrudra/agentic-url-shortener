@@ -1,0 +1,30 @@
+{
+  "task" : "T1",
+  "summary" : "Adds a forward-only V3 migration that adds a nullable updated_at column to links (same type as created_at: TIMESTAMP WITH TIME ZONE, no default, no backfill). Maps it on Link as a nullable Instant, with a changeDestination(targetUrl, now) domain method that sets destination and updatedAt together. There is no @PreUpdate or @UpdateTimestamp, so deactivate and reactivate leave it untouched. Adds updatedAt as the last component of LinkResponse, always serialised (null when unset) and filled in LinkResponse.from, so POST and GET both expose it. Existing files are changed with edit ops, fixing the previous 'create but the file already exists' error.",
+  "files" : [ {
+    "path" : "src/main/resources/db/migration/V3__add_links_updated_at.sql",
+    "op" : "create"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkResponse.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkResponse.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkResponse.java",
+    "op" : "edit"
+  } ],
+  "editsHash" : "629d67fb6271f6c27a4d46666c76fdc1c4a2ed7137ea5250a852194bc7eb68d4"
+}

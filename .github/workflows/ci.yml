@@ -1,0 +1,63 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build (ubuntu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: URL shortener tests
+        run: mvn -B -f url-shortener/pom.xml test
+      - name: Orchestrator unit and engine tests
+        run: mvn -B -f orchestrator/pom.xml package
+      - name: End-to-end scenarios (real Maven builds inside each run)
+        run: mvn -B -f orchestrator/pom.xml test -Pscenarios
+      - name: Validate graph and committed evidence
+        run: |
+          java -jar orchestrator/target/orchestrator.jar validate-graph
+          for log in docs/runs/*/audit.jsonl docs/runs/live/*/audit.jsonl; do
+            java -jar orchestrator/target/orchestrator.jar verify "$(dirname "$log")"
+          done
+
+  # The live recording script is meant to run on a Windows laptop, so the same build, unit tests
+  # and end-to-end scenarios (real Maven builds in git workspaces) also run on Windows.
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: URL shortener tests
+        run: mvn -B -f url-shortener/pom.xml test
+      - name: Orchestrator unit and engine tests
+        run: mvn -B -f orchestrator/pom.xml package
+      - name: End-to-end scenarios
+        run: mvn -B -f orchestrator/pom.xml test -Pscenarios
+      - name: Validate graph
+        run: java -jar orchestrator/target/orchestrator.jar validate-graph
+      - name: record-live.ps1 argument parsing (Windows PowerShell, as users run it)
+        shell: powershell
+        run: |
+          foreach ($case in @(@{ Args = @("-Only", "A,c"); Want = "scenarios: A C" },
+                              @{ Args = @();              Want = "scenarios: A B C" })) {
+            $out = (powershell -ExecutionPolicy Bypass -File scripts\record-live.ps1 -Name ci @($case.Args) -CheckOnly | Out-String).Trim()
+            Write-Host "got: [$out]"
+            if ($LASTEXITCODE -ne 0 -or $out -ne $case.Want) { throw "expected [$($case.Want)]" }
+          }

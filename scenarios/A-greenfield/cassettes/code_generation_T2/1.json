@@ -1,0 +1,34 @@
+{
+  "key": "code_generation_T2/1",
+  "agent": "code-generation",
+  "provenance": "authored-offline",
+  "model": "none (authored offline, not produced by a model)",
+  "promptSha256": null,
+  "note": "Scenario A T2 implementation.",
+  "response": {
+    "summary": "POST /api/v1/links/bulk controller; RateLimitFilter covers both create paths",
+    "edits": [
+      {
+        "op": "create",
+        "path": "src/main/java/com/agentic/shortener/link/BulkLinkController.java",
+        "content": "package com.agentic.shortener.link;\n\nimport jakarta.validation.Valid;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RequestMapping;\nimport org.springframework.web.bind.annotation.RestController;\n\n/**\n * POST /api/v1/links/bulk. Answers 200 with one result per item, because the request itself\n * succeeded even when some items did not; callers read each item's status.\n */\n@RestController\n@RequestMapping(\"/api/v1/links\")\npublic class BulkLinkController {\n\n    private final BulkLinkService service;\n\n    public BulkLinkController(BulkLinkService service) {\n        this.service = service;\n    }\n\n    @PostMapping(\"/bulk\")\n    public BulkCreateResponse createAll(@Valid @RequestBody BulkCreateRequest request) {\n        return service.createAll(request);\n    }\n}\n"
+      },
+      {
+        "op": "edit",
+        "path": "src/main/java/com/agentic/shortener/web/RateLimitFilter.java",
+        "find": "import java.time.Clock;\n",
+        "replace": "import java.time.Clock;\nimport java.util.Set;\n"
+      },
+      {
+        "op": "edit",
+        "path": "src/main/java/com/agentic/shortener/web/RateLimitFilter.java",
+        "find": "    @Override\n    protected boolean shouldNotFilter(HttpServletRequest request) {\n        return !enabled || !\"POST\".equals(request.getMethod()) || !\"/api/v1/links\".equals(request.getRequestURI());\n    }",
+        "replace": "    /** Every endpoint that creates links shares one budget per client. */\n    private static final Set<String> CREATE_PATHS = Set.of(\"/api/v1/links\", \"/api/v1/links/bulk\");\n\n    @Override\n    protected boolean shouldNotFilter(HttpServletRequest request) {\n        return !enabled || !\"POST\".equals(request.getMethod()) || !CREATE_PATHS.contains(request.getRequestURI());\n    }"
+      }
+    ],
+    "decisions": []
+  },
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "latencyMillis": 0
+}

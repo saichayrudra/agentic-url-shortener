@@ -1,0 +1,31 @@
+{
+  "task" : {
+    "id" : "T2",
+    "title" : "Bulk endpoint and rate-limit coverage",
+    "dependsOn" : [ "T1" ],
+    "acceptanceCriteria" : [ "AC1", "AC3", "AC4" ],
+    "files" : [ "src/main/java/com/agentic/shortener/link/BulkLinkController.java", "src/main/java/com/agentic/shortener/web/RateLimitFilter.java" ]
+  },
+  "design" : {
+    "id" : "T2",
+    "approach" : "BulkLinkController maps POST /api/v1/links/bulk with @Valid so a bad batch size becomes MethodArgumentNotValidException (400 invalid_request through GlobalExceptionHandler). RateLimitFilter.shouldNotFilter checks a set of create paths.",
+    "files" : [ {
+      "path" : "src/main/java/com/agentic/shortener/link/BulkLinkController.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/web/RateLimitFilter.java",
+      "change" : "modify"
+    } ]
+  },
+  "acceptanceCriteria" : [ {
+    "id" : "AC1",
+    "text" : "POST /api/v1/links/bulk with 1..100 valid items returns 200 with created=n, failed=0 and results[i] = {index: i, status: created, link: {code, shortUrl, url, ...}} in request order; each created code redirects to its url."
+  }, {
+    "id" : "AC3",
+    "text" : "A batch with 0 items or more than 100 items returns 400 with code invalid_request and creates no links."
+  }, {
+    "id" : "AC4",
+    "text" : "Bulk requests consume the same per-client create rate limit as POST /api/v1/links; when it is exhausted the bulk endpoint answers 429 with code rate_limited."
+  } ],
+  "constraints" : [ "Per-item error codes must match the single-create API (invalid_url, alias_conflict, invalid_request).", "The bulk endpoint must be covered by the same per-client create rate limit as single creates.", "No new dependencies and no schema change." ]
+}

@@ -1,0 +1,22 @@
+{
+  "task" : {
+    "id" : "T3",
+    "title" : "Refuse denylisted destinations on redirect",
+    "dependsOn" : [ "T2" ],
+    "acceptanceCriteria" : [ "AC3" ],
+    "files" : [ "src/main/java/com/agentic/shortener/link/LinkService.java" ]
+  },
+  "design" : {
+    "id" : "T3",
+    "approach" : "LinkService.resolveForRedirect checks the cached ResolvedLink's targetUrl against the denylist after the active check and throws LinkGoneException(code, \"blocked\"), which is already 410 gone. The cache is not involved: the check runs on the cached value each time.",
+    "files" : [ {
+      "path" : "src/main/java/com/agentic/shortener/link/LinkService.java",
+      "change" : "modify"
+    } ]
+  },
+  "acceptanceCriteria" : [ {
+    "id" : "AC3",
+    "text" : "GET /{code} for an existing link whose destination is on a denylisted domain answers 410 with code gone; links to other domains still redirect."
+  } ],
+  "constraints" : [ "No external calls and no new dependencies.", "The denylist is configuration (shortener.denylist.domains), empty by default, so existing deployments are unaffected.", "Error responses follow the existing problem+json format with a stable code." ]
+}

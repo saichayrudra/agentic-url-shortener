@@ -1,0 +1,12 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:shortener-${random.uuid};MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+shortener:
+  admin-api-key: test-admin-key
+  rate-limit:
+    capacity: 1000
+    refill-per-minute: 1000
+  clicks:
+    # Tests flush the click queue explicitly. A long interval keeps the scheduled flush from
+    # racing them (it caused "expected 6 but was 0" under CPU load).
+    flush-interval: 1h

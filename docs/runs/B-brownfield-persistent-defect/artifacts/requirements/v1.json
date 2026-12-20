@@ -1,0 +1,21 @@
+{
+  "title" : "Change the destination of an existing short link",
+  "summary" : "Add an admin-only PATCH /api/v1/links/{code} that re-points an existing link to a new, validated destination, takes effect for redirects immediately, and records when the link was last updated.",
+  "changeType" : "brownfield-enhancement",
+  "functional" : [ "PATCH /api/v1/links/{code} with {\"url\": ...} and a valid X-Admin-Key changes the link's destination and keeps its code.", "Link responses expose updatedAt (null until the first change).", "Redirects use the new destination immediately after the change." ],
+  "nonFunctional" : [ "The new url passes the same UrlValidator checks as on create (scheme, credentials, private and internal hosts).", "Same admin-key protection as DELETE /api/v1/links/{code}.", "Schema changes only through a new Flyway migration; existing migrations are immutable.", "Existing endpoints and tests keep working (full regression suite)." ],
+  "acceptanceCriteria" : [ {
+    "id" : "AC1",
+    "text" : "PATCH /api/v1/links/{code} with a valid url and admin key returns 200 with the same code, the new url and updatedAt equal to the time of the change; GET /api/v1/links/{code} then shows the new url."
+  }, {
+    "id" : "AC2",
+    "text" : "A redirect for the code made after a successful PATCH answers 302 to the new destination, even if the old destination was served (and cached) just before the change."
+  }, {
+    "id" : "AC3",
+    "text" : "PATCH rejects an invalid or internal url with 400 invalid_url, a missing or wrong admin key with 401, an unknown code with 404, and a deactivated link with 410 gone; a rejected change leaves the stored destination unchanged."
+  } ],
+  "assumptions" : [ "Updating a deactivated link is refused, otherwise an update could silently undo a deactivation.", "Only the destination can change; alias and expiry changes are separate features.", "No audit history table is needed; updatedAt answers 'when was it last changed'." ],
+  "outOfScope" : [ "Change history per link", "Changing the alias or expiry", "Bulk updates" ],
+  "openQuestions" : [ ],
+  "requirementVersion" : 1
+}

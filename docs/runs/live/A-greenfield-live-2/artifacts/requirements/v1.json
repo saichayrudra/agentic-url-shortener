@@ -1,0 +1,80 @@
+{
+  "title" : "Bulk short-link creation endpoint (up to 100 links per call, partial success)",
+  "summary" : "Add an HTTP endpoint that creates up to 100 short links in one request. Each item is validated and created on its own, using the same rules as the existing single-link creation endpoint: URL validation, custom alias rules, alias uniqueness and abuse/rate-limit protections. Invalid items do not stop valid items from being created. The response reports a per-item result in input order, with the error code and reason for each failed item. Rate-limit quota is consumed per item. Items are processed in index order until the quota is exhausted. Every remaining item is then marked failed with the single endpoint's rate-limit error code, and the response stays HTTP 200.",
+  "changeType" : "brownfield-enhancement",
+  "functional" : [ "F1: Expose a new bulk-create endpoint that accepts a JSON body containing an ordered list of link items. Each item has the same fields as the existing single-link create request: destination URL and optional custom alias.", "F2: The list must contain between 1 and 100 items. A request with 0 items or more than 100 items is rejected as a whole with HTTP 400, and no links are created.", "F3: Each item is processed independently, in index order (0..n-1), through the same validation and creation logic as the single-link endpoint.", "F4: A failure of one item (validation error, alias conflict, blocked destination, rate limit) does not prevent creation of other items. Successfully created items are persisted even if other items fail; there is no all-or-nothing rollback.", "F5: The response is HTTP 200 whenever the request itself is well-formed and within the size limit, regardless of how many items succeeded or failed.", "F6: The response contains exactly one result per input item, in the same order as the input. Each result includes the item's zero-based index and a success/failure status.", "F7: A successful result includes the same link data the single endpoint returns on success (at minimum the short code/alias and the short URL).", "F8: A failed result includes an error code and a human-readable message. The error code is identical to the code the single endpoint returns for the same failure cause.", "F9: Custom aliases follow exactly the same format, reserved-word and uniqueness rules as the single endpoint.", "F10: If two items in the same batch request the same custom alias, the lower-index item is processed first. The later item fails with the single endpoint's alias-conflict error code.", "F11: All abuse protections enforced by the single endpoint are enforced per item, including destination URL validation and any blocklist checks.", "F12: Rate-limit quota is consumed per item, as if each item were a single-link create call against the same caller's quota.", "F13: Items are created in index order until the caller's quota is used up. Every remaining item is marked failed with the same rate-limit error code the single endpoint uses. The overall response stays HTTP 200.", "F14: Authentication and authorization requirements for the bulk endpoint are the same as for the single-link create endpoint.", "F15: Links created via the bulk endpoint are indistinguishable from links created via the single endpoint: same persistence, same redirect behaviour." ],
+  "nonFunctional" : [ "NF1: The bulk endpoint must not provide a way around abuse protections. The quota consumed by a batch of N attempted items must equal the quota consumed by N single-link calls.", "NF2: Validation, alias and abuse rules must be reused from the existing single-link creation path rather than duplicated, so both endpoints cannot drift apart.", "NF3: Per-item persistence must be consistent. A failed item leaves no partial database rows, and a successful item is fully persisted and resolvable.", "NF4: Alias uniqueness must hold under concurrency. Concurrent batch and single requests for the same alias must result in exactly one link with that alias; the loser gets the alias-conflict error code.", "NF5: A full batch of 100 valid items must complete within the service's normal request timeout. Batch requests must not hold a single long transaction across all items.", "NF6: The request body size and the item limit (100) are enforced before any item is processed." ],
+  "acceptanceCriteria" : [ {
+    "id" : "AC1",
+    "text" : "Given an authenticated caller with sufficient quota, when they POST a bulk request with 3 valid items without aliases, then the response is HTTP 200 with 3 results. The results have indexes 0, 1 and 2 in input order, each with status success, a short code and a short URL. The database contains exactly 3 new link rows with the submitted destination URLs. A GET on each short URL redirects to its destination exactly as for a link created via the single endpoint."
+  }, {
+    "id" : "AC2",
+    "text" : "Given a bulk request with items [valid URL, invalid URL, valid URL], the response is HTTP 200. Results 0 and 2 are success. Result 1 is failed with the same error code the single endpoint returns for that invalid URL, plus a non-empty message. The database contains exactly 2 new link rows and none for item 1."
+  }, {
+    "id" : "AC3",
+    "text" : "Given a bulk request containing an item with a valid, unused custom alias, the result for that item is success with short code equal to the alias. The database contains a link row with that alias and destination."
+  }, {
+    "id" : "AC4",
+    "text" : "Given a custom alias that already exists in the database, a bulk request with [item using that alias, valid item without alias] returns HTTP 200. Result 0 is failed with the same alias-conflict error code the single endpoint returns, and result 1 is success. The existing link with that alias is unchanged."
+  }, {
+    "id" : "AC5",
+    "text" : "Given a bulk request with an item whose custom alias violates the single endpoint's alias format rules, that item fails with the same error code the single endpoint returns for that alias. Other valid items in the request are created."
+  }, {
+    "id" : "AC6",
+    "text" : "Given a bulk request where items 0 and 1 both request the same unused alias X, result 0 is success with alias X. Result 1 is failed with the single endpoint's alias-conflict error code. Exactly one link row with alias X exists."
+  }, {
+    "id" : "AC7",
+    "text" : "Given a bulk request with exactly 100 valid items and sufficient quota, the response is HTTP 200 with 100 success results, and 100 new link rows exist."
+  }, {
+    "id" : "AC8",
+    "text" : "Given a bulk request with 101 items, the response is HTTP 400 with no per-item results, and no new link rows are created."
+  }, {
+    "id" : "AC9",
+    "text" : "Given a bulk request with an empty item list, the response is HTTP 400 and no new link rows are created."
+  }, {
+    "id" : "AC10",
+    "text" : "Given a malformed bulk request body (invalid JSON, or the items field missing or not a list), the response is HTTP 400 and no new link rows are created."
+  }, {
+    "id" : "AC11",
+    "text" : "Given a caller with remaining quota N, when they submit a bulk request with N+3 valid items, the response is HTTP 200. Results 0..N-1 are success. Results N..N+2 are failed with exactly the rate-limit error code the single endpoint uses. Exactly N new link rows exist."
+  }, {
+    "id" : "AC12",
+    "text" : "Given a caller whose quota is already exhausted, a bulk request with 5 valid items returns HTTP 200. All 5 results are failed with the single endpoint's rate-limit error code, and no new link rows are created."
+  }, {
+    "id" : "AC13",
+    "text" : "Given a caller who exactly exhausts their quota via a bulk request, a subsequent single-link create call by the same caller within the same rate-limit window is rejected with the single endpoint's normal rate-limit response. This shows bulk and single creation share the same quota."
+  }, {
+    "id" : "AC14",
+    "text" : "Given a destination URL that the single endpoint rejects due to an abuse protection (e.g. a blocked or disallowed destination), the same URL submitted as a bulk item fails with the identical error code, and no link row is created for it."
+  }, {
+    "id" : "AC15",
+    "text" : "Given a request without valid credentials (where the single endpoint requires them), the bulk endpoint responds with the same HTTP status as the single endpoint for unauthenticated calls, and no link rows are created."
+  }, {
+    "id" : "AC16",
+    "text" : "For every bulk response with HTTP 200, the number of results equals the number of submitted items. The result at position i has index i, and each result has exactly one of: success data (short code and short URL) or failure data (error code and message)."
+  } ],
+  "assumptions" : [ "A1: The service already has a single-link create endpoint with URL validation, custom alias support, alias uniqueness, abuse protections and a per-caller rate limit/quota with a defined rate-limit error code. The bulk endpoint reuses all of these.", "A2: The bulk endpoint is placed alongside the existing create endpoint as a sub-resource (e.g. POST <single-create-path>/batch). The exact path follows existing API naming conventions.", "A3: Each item consumes quota under the same conditions under which a single-link request would. Whether an item rejected by validation consumes quota follows the single endpoint's existing behaviour.", "A4: The bulk HTTP call itself does not consume an extra quota unit beyond its items. It is still subject to the same authentication and any global request-level protections the single endpoint has.", "A5: HTTP 200 is returned even when every item fails (including for reasons other than rate limiting), as long as the request is well-formed and has 1..100 items. This extends the clarified rate-limit behaviour to all per-item failures.", "A6: Item-level fields and their constraints are identical to the single create request. No new per-item fields (e.g. client-supplied row IDs) are added; callers correlate results by index.", "A7: Optional fields the single endpoint supports, such as expiry if it exists, are supported per item in the same way because the item schema mirrors the single request." ],
+  "outOfScope" : [ "Spreadsheet/CSV file upload or parsing; the API accepts JSON only.", "Asynchronous/background batch processing, job status polling, or webhooks.", "All-or-nothing (transactional) batch mode.", "Idempotency keys or deduplication of retried batch requests.", "Bulk update, bulk delete, or bulk read of links.", "Changes to existing rate-limit values, alias rules, or abuse-protection logic.", "UI or client tooling for the marketing team.", "Raising the batch limit above 100 or making it configurable per caller." ],
+  "openQuestions" : [ {
+    "id" : "Q2",
+    "question" : "Should the bulk endpoint accept requests with fewer than 1 or more than 100 items by truncating or partially processing, or reject the whole request?",
+    "blocking" : false,
+    "options" : [ "Reject the whole request with HTTP 400 and create nothing (assumed default)", "Process the first 100 items and mark the rest failed with a 'batch limit exceeded' code" ]
+  }, {
+    "id" : "Q3",
+    "question" : "Should a batch in which every item fails for non-rate-limit reasons (e.g. all invalid URLs) still return HTTP 200?",
+    "blocking" : false,
+    "options" : [ "Yes, always HTTP 200 for well-formed requests with per-item errors (assumed default, consistent with the Q1 clarification)", "Return HTTP 400/422 when zero items succeed" ]
+  }, {
+    "id" : "Q4",
+    "question" : "How should duplicate custom aliases within the same batch be handled?",
+    "blocking" : false,
+    "options" : [ "Process in index order: first wins, later duplicates fail with the alias-conflict error code (assumed default)", "Reject all items sharing a duplicate alias", "Reject the whole request with HTTP 400" ]
+  }, {
+    "id" : "Q5",
+    "question" : "Should duplicate destination URLs (without aliases) within one batch create separate short links?",
+    "blocking" : false,
+    "options" : [ "Behave exactly as repeated single-endpoint calls would (assumed default)", "Deduplicate and return the same short link for identical URLs" ]
+  } ],
+  "requirementVersion" : 2
+}

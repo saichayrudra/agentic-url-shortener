@@ -1,0 +1,18 @@
+{
+  "version" : 2,
+  "text" : "# Request\n\nWe have had complaints about our short links being used for scams. Make the links safer.\n",
+  "clarifications" : [ {
+    "question" : "Q1",
+    "answer" : "Block known-bad destination domains when a link is created. No warning pages and no calls to external reputation services.",
+    "by" : "security-lead"
+  }, {
+    "question" : "Q2",
+    "answer" : "A denylist in application configuration (shortener.denylist.domains), maintained by the security team. A listed domain also blocks its subdomains.",
+    "by" : "security-lead"
+  }, {
+    "question" : "Q3",
+    "answer" : "Only new links for now. Existing links are out of scope.",
+    "by" : "security-lead"
+  } ],
+  "amendments" : [ ]
+}

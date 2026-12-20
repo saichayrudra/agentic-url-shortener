@@ -1,0 +1,127 @@
+{
+  "key" : "design/1",
+  "agent" : "architecture",
+  "provenance" : "recorded-live",
+  "model" : "claude-opus-5-5",
+  "promptSha256" : "82ac08065e8a3e2280ea2ccbd8c02e9d2350e7515074068699906616c717bfb2",
+  "response" : {
+    "summary" : "Add POST /api/v1/links/batch. It creates 1..100 short links per call with partial success, and returns HTTP 200 with one result per item in input order. T1 is a behaviour-preserving refactor with three parts. First, the token bucket that RateLimitFilter currently builds privately moves into a shared Spring bean, CreateLinkQuota, which owns the single RateLimiter instance plus the caller-key resolution (remote address), the enabled flag and the rejection counter. Second, the exception-to-(HTTP status, code, message) mapping moves out of GlobalExceptionHandler into ApiErrorMapper. Third, a RateLimitExceededException is added for the bulk path. T2 adds a new BulkLinkService. For each item, in index order, it takes one token from the same bucket the filter uses, before validation, because that is the single endpoint's existing order: the filter consumes the token before the body is even parsed. It then runs programmatic bean validation of the CreateLinkRequest and calls the existing LinkService.create through its Spring proxy, so each item commits on its own. Every exception is mapped through ApiErrorMapper. After the first quota denial, no further tokens are attempted and every remaining item fails with code rate_limited. The single endpoint keeps its exact status, headers, body and codes. No schema change is needed: the existing unique constraint on the link code/alias and LinkService's existing conflict handling provide alias uniqueness.",
+    "riskLevel" : "MEDIUM",
+    "apiChanges" : [ "New endpoint POST /api/v1/links/batch (additive). Request: {\"items\": [CreateLinkRequest, ...]}, 1..100 items, each with the same item schema as the body of POST /api/v1/links.", "Response 200: {\"results\": [{\"index\": i, \"status\": \"SUCCESS\", \"link\": LinkResponse} | {\"index\": i, \"status\": \"FAILED\", \"errorCode\": \"...\", \"message\": \"...\"}]}. Null fields are omitted (@JsonInclude NON_NULL), so each result carries exactly one of link or errorCode+message.", "Response 400 (RFC 7807 problem, code invalid_request) for: malformed JSON, items missing or null, items not an array, 0 items, or more than 100 items. No item is processed in these cases.", "Per-item error codes are the existing ones: invalid_url, invalid_request (alias policy violations raised as IllegalArgumentException, and field-level bean validation failures), alias_conflict, rate_limited and unavailable. A new code, internal_error, is used only for unexpected per-item exceptions, which the single endpoint would surface as a generic 500.", "POST /api/v1/links: no externally visible change (same 201 body, same 429 problem JSON with Retry-After and code rate_limited, same 4xx codes).", "Authentication: POST /api/v1/links currently requires no credentials (AdminKeyGuard applies only to DELETE). The batch endpoint applies the same rule, i.e. none. AC15 holds by parity." ],
+    "dataChanges" : [ "No schema or migration changes. Links created via batch are ordinary rows in table links, written through LinkService.create and LinkRepository.", "In-memory state change: the token bucket map formerly private to RateLimitFilter is now held by the singleton bean CreateLinkQuota and shared by the filter and BulkLinkService. Bucket semantics (capacity, refill, eviction) are unchanged." ],
+    "impact" : {
+      "modules" : [ "web (RateLimitFilter, RateLimiter usage, new CreateLinkQuota, GlobalExceptionHandler, new ApiErrorMapper, new RateLimitExceededException)", "link (LinkController; new BulkLinkService, BulkCreateLinksRequest, BulkCreateLinksResponse, BulkItemResult; LinkService reused unchanged)", "redirect / analytics: unaffected. Batch-created links resolve through the same LinkResolver/RedirectController path." ],
+      "apis" : [ "POST /api/v1/links/batch (new)", "POST /api/v1/links (internal refactor only; behaviour must be byte-for-byte identical)", "GET /api/v1/links/{code}: a code literally equal to 'batch' is still served by GET, because the new mapping is POST-only and so causes no route conflict" ],
+      "dataFlows" : [ "Single create: client -> RateLimitFilter.doFilterInternal -> CreateLinkQuota.tryAcquire(remoteAddr) -> (429 written by filter | LinkController.create -> LinkService.create -> LinkRepository) -> GlobalExceptionHandler -> ApiErrorMapper for errors.", "Bulk create: client -> RateLimitFilter (shouldNotFilter is true for /api/v1/links/batch, so no request-level token) -> Jackson + @Valid on BulkCreateLinksRequest (@NotNull @Size 1..100; 400 before any item) -> LinkController.createBatch -> BulkLinkService.createAll(callerKey, items). For each i: CreateLinkQuota.tryAcquire, then Validator.validate(item), then LinkService.create (own transaction through the proxy), then BulkItemResult; failures go through ApiErrorMapper.map(e).", "Quota is shared: both paths draw from the same CreateLinkQuota bucket keyed by request.getRemoteAddr(), so AC13 holds within the same JVM.", "There are no caches to invalidate. New links are not pre-cached, and LinkResolver reads them on first redirect exactly as for single-created links. There are no asynchronous paths; the batch is processed synchronously on the request thread.", "Metrics: shortener.ratelimit.rejected keeps counting filter rejections, and is also incremented once per bulk item failed with rate_limited." ],
+      "compatibility" : "Fully additive for clients. Internally, RateLimitFilter's constructor changes from (ShortenerProperties, Clock, MeterRegistry) to (CreateLinkQuota), so tests that construct the filter directly must be adapted. RateLimiter's public API (constructor, long tryAcquire(String)) is kept unchanged, so RateLimiterTest is unaffected. GlobalExceptionHandler keeps the same @ExceptionHandler set and the same status/code/detail output; only the source of the mapping moves. The in-memory, per-instance rate-limit limitation (docs/RISKS.md) applies to batch exactly as to single."
+    },
+    "tasks" : [ {
+      "id" : "T1",
+      "approach" : "1) Create web/CreateLinkQuota (@Component). The constructor takes (ShortenerProperties, Clock, MeterRegistry) and builds the single RateLimiter from properties.rateLimit() the way the filter does today. It exposes: boolean enabled(); String callerKey(HttpServletRequest r), which returns r.getRemoteAddr() and keeps the existing comment about not trusting X-Forwarded-For; long tryAcquire(String key), which returns 0 when disabled or allowed and otherwise the retry-after seconds, incrementing shortener.ratelimit.rejected on denial; void recordRejected(int n), used by bulk for items skipped after the first denial. The RateLimiter class itself is unchanged.\n2) Change RateLimitFilter to inject CreateLinkQuota. shouldNotFilter keeps the exact predicate: !enabled || method != POST || URI != \"/api/v1/links\". Because the match is exact, /api/v1/links/batch is already excluded, and this is now documented with a comment and covered by a test. doFilterInternal calls quota.tryAcquire(quota.callerKey(request)) and writes the identical 429 problem JSON, Retry-After header and code. The literal code comes from ApiErrorMapper.RATE_LIMITED.\n3) Create web/RateLimitExceededException(long retryAfterSeconds), a RuntimeException with message 'rate limit exceeded, retry after N seconds'.\n4) Create web/ApiErrorMapper as a stateless @Component with static constants. It has record ApiError(HttpStatus status, String code, String message) and ApiError map(Throwable e), with these mappings: InvalidUrlException -> 400 invalid_url; IllegalArgumentException -> 400 invalid_request; AliasConflictException -> 409 alias_conflict; LinkNotFoundException -> 404 not_found; LinkGoneException -> 410 gone; AdminKeyGuard.UnauthorizedException -> 401 unauthorized; RateLimitExceededException -> 429 rate_limited; IllegalStateException -> 503 unavailable with the generic message; anything else -> 500 internal_error with a generic message. Lookup goes by the most specific class first, so subclasses of IllegalArgumentException keep their own mapping if declared. It also has ApiError fromViolations(Set<ConstraintViolation<?>>), which produces 400 invalid_request with detail 'field message; ...', the same format as the MethodArgumentNotValidException handler. That handler is refactored to share the same formatter.\n5) Change GlobalExceptionHandler so each existing @ExceptionHandler builds its ProblemDetail from mapper.map(e). Behaviour stays identical, including logging for IllegalStateException. Add a handler for RateLimitExceededException (429 plus Retry-After) for completeness. The MethodArgumentNotValidException and HttpMessageNotReadableException handlers keep returning 400 invalid_request.\n6) Tests: ApiErrorMapperTest, a table test asserting every code equals the one GlobalExceptionHandler emitted before the refactor; CreateLinkQuota unit tests; and RateLimitIntegrationTest extended to assert the single endpoint's 429 body and headers are unchanged and that POST /api/v1/links/batch does not consume a request-level token.",
+      "files" : [ {
+        "path" : "src/main/java/com/agentic/shortener/web/CreateLinkQuota.java",
+        "change" : "create"
+      }, {
+        "path" : "src/main/java/com/agentic/shortener/web/RateLimitFilter.java",
+        "change" : "modify"
+      }, {
+        "path" : "src/main/java/com/agentic/shortener/web/RateLimitExceededException.java",
+        "change" : "create"
+      }, {
+        "path" : "src/main/java/com/agentic/shortener/web/ApiErrorMapper.java",
+        "change" : "create"
+      }, {
+        "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+        "change" : "modify"
+      }, {
+        "path" : "src/test/java/com/agentic/shortener/web/ApiErrorMapperTest.java",
+        "change" : "create"
+      }, {
+        "path" : "src/test/java/com/agentic/shortener/web/CreateLinkQuotaTest.java",
+        "change" : "create"
+      }, {
+        "path" : "src/test/java/com/agentic/shortener/web/RateLimitIntegrationTest.java",
+        "change" : "modify"
+      } ]
+    }, {
+      "id" : "T2",
+      "approach" : "1) Create link/BulkCreateLinksRequest as record(@NotNull @Size(min=1, max=100) List<CreateLinkRequest> items). There is deliberately no @Valid on the elements, so item field errors become per-item failures rather than a whole-request 400. Jackson errors (items not an array, invalid JSON) surface as HttpMessageNotReadableException and become 400; @NotNull/@Size violations surface as MethodArgumentNotValidException and become 400. Both are raised before the controller body runs (NF6).\n2) Create link/BulkItemResult as record(int index, Status status, LinkResponse link, String errorCode, String message) with @JsonInclude(NON_NULL), enum Status {SUCCESS, FAILED}, and factories success(i, link) and failed(i, ApiError).\n3) Create link/BulkCreateLinksResponse as record(List<BulkItemResult> results).\n4) Create link/BulkLinkService (@Service, not @Transactional), depending on LinkService (the proxy), CreateLinkQuota, ApiErrorMapper and jakarta.validation.Validator. createAll(String callerKey, List<CreateLinkRequest> items) loops i = 0..n-1:\n   - If a quota denial already happened, add failed(i, rate_limited, same retry message) and count the item as skipped.\n   - Otherwise call retry = quota.tryAcquire(callerKey). If retry > 0, mark the denial and add failed(i, mapper.map(new RateLimitExceededException(retry))).\n   - Otherwise, if item == null, add failed(i, invalid_request, 'item must not be null').\n   - Otherwise run violations = validator.validate(item); if not empty, add failed(i, mapper.fromViolations(violations)).\n   - Otherwise wrap service.create(item) in try/catch(RuntimeException e) and add success or failed(i, mapper.map(e)). Unexpected exceptions (code internal_error) are logged at error level.\n   - After the loop, call quota.recordRejected(skipped).\n   The token is taken before validation because RateLimitFilter consumes it before the single endpoint parses or validates the body (A3/NF1). Denied items consume no token, matching a 429 single call.\n5) Change LinkController to add @PostMapping(\"/batch\") createBatch(@Valid @RequestBody BulkCreateLinksRequest request, HttpServletRequest http). It returns ResponseEntity.ok(new BulkCreateLinksResponse(bulk.createAll(quota.callerKey(http), request.items()))) and takes BulkLinkService and CreateLinkQuota as constructor dependencies. It adds no AdminKeyGuard check, mirroring create().\n6) Alias handling: items run sequentially and each LinkService.create commits before the next starts. An in-batch duplicate alias therefore hits LinkService's existing existence check or the DB unique constraint and raises AliasConflictException, giving alias_conflict (F10). A cross-request race is decided by the unique constraint (NF4).\n7) Tests: a new BulkLinkApiIntegrationTest covering AC1-AC16, with MutableClock to control refill for AC11-AC13. It compares error codes against the single endpoint's responses for the same inputs (AC2, AC5, AC14) and counts rows through LinkRepository. A concurrency test runs a single and a batch request for the same alias in parallel and asserts exactly one row exists and the loser gets alias_conflict. README documents the endpoint.",
+      "files" : [ {
+        "path" : "src/main/java/com/agentic/shortener/link/BulkCreateLinksRequest.java",
+        "change" : "create"
+      }, {
+        "path" : "src/main/java/com/agentic/shortener/link/BulkCreateLinksResponse.java",
+        "change" : "create"
+      }, {
+        "path" : "src/main/java/com/agentic/shortener/link/BulkItemResult.java",
+        "change" : "create"
+      }, {
+        "path" : "src/main/java/com/agentic/shortener/link/BulkLinkService.java",
+        "change" : "create"
+      }, {
+        "path" : "src/main/java/com/agentic/shortener/link/LinkController.java",
+        "change" : "modify"
+      }, {
+        "path" : "src/test/java/com/agentic/shortener/link/BulkLinkApiIntegrationTest.java",
+        "change" : "create"
+      }, {
+        "path" : "README.md",
+        "change" : "modify"
+      } ]
+    } ],
+    "risks" : [ {
+      "risk" : "Alias conflicts from the DB unique constraint may surface at transaction commit, outside LinkService.create's own try/catch, as DataIntegrityViolationException rather than AliasConflictException. In that case the bulk path would report internal_error instead of alias_conflict, and the single endpoint may already return a non-409 response in that race.",
+      "mitigation" : "The implementer verifies how LinkService converts the constraint violation (flush inside the method versus commit). If conversion only happens inside the method, add saveAndFlush or an explicit flush in LinkService.create so the conversion covers commit-time violations. Covered by the AC6 test and the concurrent single+batch alias test (NF4). This is a fix in shared code, so both endpoints benefit and stay aligned."
+    }, {
+      "risk" : "Refactoring RateLimitFilter and GlobalExceptionHandler could subtly change the single endpoint's 429 body, Retry-After header or error codes.",
+      "mitigation" : "The 429 JSON literal stays in the filter unchanged. ApiErrorMapperTest pins every exception-to-code mapping. RateLimitIntegrationTest and LinkApiIntegrationTest must pass unmodified in their assertions."
+    }, {
+      "risk" : "If RateLimitFilter and BulkLinkService held separate RateLimiter instances, batch and single would have independent quotas, which breaks NF1 and AC13.",
+      "mitigation" : "A single RateLimiter is owned by the singleton CreateLinkQuota and injected into both. AC13 is tested end to end."
+    }, {
+      "risk" : "Bypass: /api/v1/links/batch is not request-level rate limited (A4). A caller with an exhausted quota can still send repeated batches of up to 100 items that cost parsing and validation work.",
+      "mitigation" : "Items after the first denial skip validation and DB work entirely, so the cost is JSON parsing of a payload bounded by 100 items. Existing server-level body limits apply. A request-level guard is a possible follow-up but is out of scope, since rate-limit logic must not change."
+    }, {
+      "risk" : "Request body size (NF6) is bounded only by the item count and per-item field constraints, not by an explicit byte limit.",
+      "mitigation" : "@Size(max=100) and the existing CreateLinkRequest field constraints bound the payload, and the container's default limits still apply. If ops requires it, a Content-Length cap can be added to the batch route without changing semantics."
+    }, {
+      "risk" : "Latency: 100 sequential transactions, plus CodeGenerator collision retries, could approach the request timeout (NF5).",
+      "mitigation" : "Each item is a short single-row transaction with no long-running lock. AC7 is measured in the integration test, and a latency assertion or log line is added for the 100-item case."
+    }, {
+      "risk" : "The rate limiter is per instance, so in multi-instance deployments neither single nor batch quota is global.",
+      "mitigation" : "This is an existing documented limitation (docs/RISKS.md) and is unchanged. Batch inherits identical semantics, so no new bypass is introduced."
+    } ],
+    "decisions" : [ {
+      "decision" : "Consume one token per item before validating it, and stop attempting acquisition after the first denial.",
+      "rationale" : "On the single endpoint, RateLimitFilter takes the token before the body is parsed or validated, so invalid single calls consume quota. Matching that order makes N attempted batch items cost exactly N single calls (NF1, A3). Stopping after the first denial makes F13 deterministic: once quota runs out, every remaining item fails, even if a fractional refill occurs mid-loop. Denied items consume nothing, matching a 429 single call.",
+      "alternatives" : [ "Validate first and only charge valid items: this would make the batch cheaper than single calls and diverge from the single endpoint.", "Keep calling tryAcquire for every item: a mid-batch refill could interleave successes after failures, contradicting F13." ]
+    }, {
+      "decision" : "Introduce a CreateLinkQuota bean that wraps the unchanged RateLimiter, instead of turning RateLimiter itself into a Spring bean or adding callerKey to it.",
+      "rationale" : "RateLimiter is a plain, well-tested class (RateLimiterTest) with no servlet or config dependencies. The wrapper holds the enabled flag, caller-key policy and metrics, which the filter and bulk service must share. A single owner guarantees one bucket map.",
+      "alternatives" : [ "Annotate RateLimiter as @Component with a properties-based constructor: this changes the tested API.", "Expose the limiter through a getter on RateLimitFilter: this couples the service to a servlet filter." ]
+    }, {
+      "decision" : "Validate items programmatically with jakarta.validation.Validator and use no @Valid on list elements. Map violations with the same formatter as the MethodArgumentNotValidException handler.",
+      "rationale" : "Field-level errors must be per-item failures (F4) with the same code, invalid_request, as the single endpoint (F8). Reusing the constraints declared on CreateLinkRequest and a shared formatter avoids duplicating rules (NF2).",
+      "alternatives" : [ "Use List<@Valid CreateLinkRequest>: one bad item would turn the whole request into a 400, violating F4.", "Hand-written per-field checks: these duplicate the rules and drift over time." ]
+    }, {
+      "decision" : "Give each item its own transaction by calling the existing @Transactional LinkService.create through its proxy from a separate, non-transactional BulkLinkService.",
+      "rationale" : "This meets NF3 and NF5: no partial rows on failure, successes persist independently, and no long transaction is held. Self-invocation inside LinkService would bypass the proxy.",
+      "alternatives" : [ "One transaction for the whole batch: this rolls back on failure, which is out of scope, and holds long locks.", "TransactionTemplate per item inside the controller: this duplicates the transaction configuration already on LinkService." ]
+    }, {
+      "decision" : "Centralise exception-to-code mapping in ApiErrorMapper, and have GlobalExceptionHandler delegate to it.",
+      "rationale" : "This guarantees identical error codes between the single 4xx problem responses and the batch per-item errors (F8, NF2) from a single source of truth.",
+      "alternatives" : [ "Duplicate the code strings in BulkLinkService: these drift over time.", "Invoke GlobalExceptionHandler methods directly: they are package-private, ProblemDetail-specific and not designed for reuse." ]
+    }, {
+      "decision" : "Map unexpected per-item exceptions to a FAILED result with code internal_error, rather than aborting the batch.",
+      "rationale" : "F4/F5 require the other items to continue and the response to stay 200, and already-committed items cannot be rolled back anyway. The exception is logged for diagnosis.",
+      "alternatives" : [ "Propagate the exception and return 500: this hides the successes that were already committed." ]
+    }, {
+      "decision" : "Use path POST /api/v1/links/batch with no extra authentication, mirroring POST /api/v1/links.",
+      "rationale" : "This follows A2 and F14. The single create endpoint has no credential check, and only DELETE uses AdminKeyGuard. The existing exact-URI match in RateLimitFilter.shouldNotFilter already excludes the batch path from request-level limiting.",
+      "alternatives" : [ "POST /api/v1/links:batch: this deviates from existing naming conventions.", "Require an admin key for batch: this is inconsistent with F14." ]
+    } ]
+  },
+  "inputTokens" : 12932,
+  "outputTokens" : 12274,
+  "latencyMillis" : 106860
+}

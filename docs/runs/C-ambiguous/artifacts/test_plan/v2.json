@@ -1,0 +1,13 @@
+{
+  "mappings" : [ {
+    "ac" : "AC1",
+    "tests" : [ "com.agentic.shortener.link.DomainDenylistApiIntegrationTest#creatingALinkToADenylistedDomainIsRejected" ]
+  }, {
+    "ac" : "AC2",
+    "tests" : [ "com.agentic.shortener.link.DomainDenylistTest#blocksListedDomainsAndTheirSubdomainsCaseInsensitively", "com.agentic.shortener.link.DomainDenylistTest#doesNotBlockLookalikesOrOtherDomains", "com.agentic.shortener.link.DomainDenylistTest#rejectsMalformedEntriesAtStartup", "com.agentic.shortener.link.DomainDenylistApiIntegrationTest#otherDomainsIncludingLookalikesAreStillAccepted" ]
+  }, {
+    "ac" : "AC3",
+    "tests" : [ "com.agentic.shortener.link.DomainDenylistApiIntegrationTest#existingLinksToADenylistedDomainStopRedirecting" ]
+  } ],
+  "strategy" : "As before, plus an API test for AC3 that stores a link directly (as if created before the domain was listed) and checks the redirect."
+}

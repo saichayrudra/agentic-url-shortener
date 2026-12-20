@@ -1,0 +1,19 @@
+id: B-brownfield
+title: "Brownfield: change a link's destination"
+type: brownfield
+description: >
+  An enhancement to the existing service that touches the schema, the entity, the service,
+  the API and the redirect cache. Shows impact analysis on real code, a rejected and revised
+  design, approval of a schema migration, a regression failure caught by the real test suite,
+  route-back to the owning task with rollback of its commit, and recovery.
+  Fault overlay "persistent-defect" makes the fix attempt repeat the defect, so the run
+  detects that it is not converging and safe-stops back to the baseline.
+requirementFile: requirement.md
+decisionsFile: human-decisions.yaml
+notice: >
+  Injected defect: the authored first answer for code_generation:T2 deliberately omits the
+  redirect cache eviction, to exercise regression detection, route-back and rollback.
+faults:
+  persistent-defect: >
+    the authored second T2 answer repeats the defect, to exercise convergence detection and
+    safe stop

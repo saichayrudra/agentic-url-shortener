@@ -1,0 +1,46 @@
+{
+  "mappings" : [ {
+    "ac" : "AC1",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdateIntegrationTest#ac1_updateActiveLinkReturnsUpdatedRepresentation", "com.agentic.shortener.link.LinkUpdateIntegrationTest#ac1_sameUrlIsAcceptedAsNormalUpdate" ]
+  }, {
+    "ac" : "AC2",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdateIntegrationTest#ac2_firstRedirectAfterUpdateUsesNewDestination" ]
+  }, {
+    "ac" : "AC3",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdateIntegrationTest#ac3_databaseRowReflectsUpdateOnly" ]
+  }, {
+    "ac" : "AC4",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdateIntegrationTest#ac4_missingAdminKeyMatchesDeactivateAndChangesNothing" ]
+  }, {
+    "ac" : "AC5",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdateIntegrationTest#ac5_wrongAdminKeyMatchesDeactivateAndChangesNothing" ]
+  }, {
+    "ac" : "AC6",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdateIntegrationTest#ac6_invalidUrlRejectedExactlyLikeCreation" ]
+  }, {
+    "ac" : "AC7",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdateIntegrationTest#ac7_unknownCodeReturns404AndCreatesNoRow" ]
+  }, {
+    "ac" : "AC8",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdateIntegrationTest#ac8_ac9_deactivatedLinkUpdatedStaysDeactivatedThenRedirectsToNewDestinationAfterReactivation" ]
+  }, {
+    "ac" : "AC9",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdateIntegrationTest#ac8_ac9_deactivatedLinkUpdatedStaysDeactivatedThenRedirectsToNewDestinationAfterReactivation", "com.agentic.shortener.link.LinkUpdateIntegrationTest#ac9_reactivatedLinkRedirectsToMostRecentDestination" ]
+  }, {
+    "ac" : "AC10",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdatedAtIntegrationTest#ac10_newLinkHasExplicitNullUpdatedAtInApiAndDatabase", "com.agentic.shortener.link.LinkUpdatedAtIntegrationTest#ac10_detailsExposeUpdatedAtAfterUpdate" ]
+  }, {
+    "ac" : "AC11",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdateIntegrationTest#ac11_twoUpdatesLastOneWinsAndTimestampIsMonotonic" ]
+  }, {
+    "ac" : "AC12",
+    "tests" : [ "com.agentic.shortener.redirect.RedirectCachingIntegrationTest#ac12_getRedirectIs302WithNoStore", "com.agentic.shortener.redirect.RedirectCachingIntegrationTest#ac12_headRedirectIs302WithNoStore", "com.agentic.shortener.redirect.RedirectCachingIntegrationTest#ac12_redirectAfterUpdateIsStill302WithNoStore", "com.agentic.shortener.redirect.RedirectCachingIntegrationTest#nf5_deactivatedAndUnknownCodesAreNotRedirected" ]
+  }, {
+    "ac" : "AC13",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdateIntegrationTest#ac13_updateDoesNotTouchOtherLinks" ]
+  }, {
+    "ac" : "AC14",
+    "tests" : [ "com.agentic.shortener.link.LinkUpdatedAtIntegrationTest#ac14_deactivationDoesNotSetUpdatedAt", "com.agentic.shortener.link.LinkUpdatedAtIntegrationTest#ac14_deactivationDoesNotChangeExistingUpdatedAt" ]
+  } ],
+  "strategy" : "This attempt fixes the previous compile failure. Each of the three test files failed on one import line and on one class-annotation line, which points at the TestClockConfig import and its @Import usage, or at the MockMvc auto-configuration annotation. I cannot see either type's location, so the tests no longer depend on them. All MockMvc tests share one abstract base class, com.agentic.shortener.testsupport.LinkApiTestSupport. It builds MockMvc with MockMvcBuilders.webAppContextSetup, which comes from spring-test and is always present. It reads JSON with Jayway JsonPath, which ships with spring-boot-starter-test, so the tests avoid the Jackson 2 vs Jackson 3 package question. It uses JdbcTemplate for the database checks and CacheManager for cache clearing. The only production symbol the tests reference is AdminKeyGuard.HEADER, which the design quotes as existing. The admin key value is not hard-coded. The base class collects candidate values from properties whose names contain 'admin' and 'key', plus common test defaults. It probes each candidate with DELETE on a non-existent code: a valid key gives 404, an invalid one gives 401/403. Every request gets a fresh client IP so the existing per-client rate limiter cannot interfere. Assertions follow the API contract and tolerate small representation differences. The destination field is looked up under targetUrl, destination and similar names. Active state is read from 'active' or from 'status'. Error bodies are compared after removing request-specific keys such as path, instance and timestamp. Time checks use the application's Clock bean, so they hold with either a system or a test clock. There are three test classes. LinkUpdateIntegrationTest covers the PATCH behaviour (AC1–AC9, AC11, AC13, plus A6). LinkUpdatedAtIntegrationTest covers the updatedAt null semantics and deactivate independence (AC10, AC14). RedirectCachingIntegrationTest covers the 302 / no-store regression guard (AC12, NF5). Reactivation (AC9) has no API, as the design notes, so it is simulated with SQL plus a cache clear and labelled as such."
+}

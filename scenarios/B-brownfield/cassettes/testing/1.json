@@ -1,0 +1,48 @@
+{
+  "key": "testing/1",
+  "agent": "testing",
+  "provenance": "authored-offline",
+  "model": "none (authored offline, not produced by a model)",
+  "promptSha256": null,
+  "note": "Scenario B tests.",
+  "response": {
+    "strategy": "Integration tests through MockMvc against the API contract. AC2 is tested the way it fails in production: serve the old destination first so it is cached, then update, then redirect again. Existing tests stay untouched and act as the regression suite.",
+    "edits": [
+      {
+        "op": "create",
+        "path": "src/test/java/com/agentic/shortener/link/UpdateLinkApiIntegrationTest.java",
+        "content": "package com.agentic.shortener.link;\n\nimport static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;\nimport static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;\nimport static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;\nimport static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;\nimport static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;\nimport static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;\nimport static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;\n\nimport com.agentic.shortener.support.MutableClock;\nimport com.agentic.shortener.support.TestClockConfig;\nimport java.time.Duration;\nimport org.junit.jupiter.api.Test;\nimport org.springframework.beans.factory.annotation.Autowired;\nimport org.springframework.boot.test.context.SpringBootTest;\nimport org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;\nimport org.springframework.context.annotation.Import;\nimport org.springframework.http.MediaType;\nimport org.springframework.test.context.ActiveProfiles;\nimport org.springframework.test.web.servlet.MockMvc;\nimport org.springframework.test.web.servlet.ResultActions;\n\n@SpringBootTest\n@AutoConfigureMockMvc\n@ActiveProfiles(\"test\")\n@Import(TestClockConfig.class)\nclass UpdateLinkApiIntegrationTest {\n\n    private static final String ADMIN_KEY = \"test-admin-key\";\n\n    @Autowired\n    MockMvc mvc;\n\n    @Autowired\n    MutableClock clock;\n\n    private void createAlias(String alias, String url) throws Exception {\n        mvc.perform(post(\"/api/v1/links\").contentType(MediaType.APPLICATION_JSON)\n                        .content(\"{\\\"url\\\":\\\"\" + url + \"\\\",\\\"alias\\\":\\\"\" + alias + \"\\\"}\"))\n                .andExpect(status().isCreated());\n    }\n\n    private ResultActions update(String code, String url, String key) throws Exception {\n        var request = patch(\"/api/v1/links/\" + code).contentType(MediaType.APPLICATION_JSON)\n                .content(\"{\\\"url\\\":\\\"\" + url + \"\\\"}\");\n        return mvc.perform(key == null ? request : request.header(\"X-Admin-Key\", key));\n    }\n\n    @Test\n    void updatesTheDestinationAndRecordsWhen() throws Exception {\n        createAlias(\"upd-basic\", \"https://example.com/old\");\n        clock.advance(Duration.ofMinutes(5));\n        String expectedUpdatedAt = clock.instant().toString();\n\n        update(\"upd-basic\", \"https://example.com/new\", ADMIN_KEY)\n                .andExpect(status().isOk())\n                .andExpect(jsonPath(\"$.code\").value(\"upd-basic\"))\n                .andExpect(jsonPath(\"$.url\").value(\"https://example.com/new\"))\n                .andExpect(jsonPath(\"$.updatedAt\").value(expectedUpdatedAt));\n\n        mvc.perform(get(\"/api/v1/links/upd-basic\"))\n                .andExpect(jsonPath(\"$.url\").value(\"https://example.com/new\"));\n    }\n\n    @Test\n    void redirectUsesTheNewDestinationImmediately() throws Exception {\n        createAlias(\"upd-cache\", \"https://example.com/before\");\n        // the first redirect puts the old destination in the redirect cache\n        mvc.perform(get(\"/upd-cache\")).andExpect(header().string(\"Location\", \"https://example.com/before\"));\n\n        update(\"upd-cache\", \"https://example.com/after\", ADMIN_KEY).andExpect(status().isOk());\n\n        mvc.perform(get(\"/upd-cache\"))\n                .andExpect(status().isFound())\n                .andExpect(header().string(\"Location\", \"https://example.com/after\"));\n    }\n\n    @Test\n    void rejectsInvalidUrlsMissingKeysUnknownAndDeactivatedLinks() throws Exception {\n        createAlias(\"upd-guard\", \"https://example.com/guarded\");\n\n        update(\"upd-guard\", \"javascript:alert(1)\", ADMIN_KEY)\n                .andExpect(status().isBadRequest())\n                .andExpect(jsonPath(\"$.code\").value(\"invalid_url\"));\n        update(\"upd-guard\", \"http://127.0.0.1/admin\", ADMIN_KEY)\n                .andExpect(status().isBadRequest())\n                .andExpect(jsonPath(\"$.code\").value(\"invalid_url\"));\n        update(\"upd-guard\", \"https://example.com/x\", null)\n                .andExpect(status().isUnauthorized());\n        update(\"upd-guard\", \"https://example.com/x\", \"wrong-key\")\n                .andExpect(status().isUnauthorized());\n        update(\"no-such-code\", \"https://example.com/x\", ADMIN_KEY)\n                .andExpect(status().isNotFound());\n\n        mvc.perform(delete(\"/api/v1/links/upd-guard\").header(\"X-Admin-Key\", ADMIN_KEY))\n                .andExpect(status().isNoContent());\n        update(\"upd-guard\", \"https://example.com/revived\", ADMIN_KEY)\n                .andExpect(status().isGone())\n                .andExpect(jsonPath(\"$.code\").value(\"gone\"));\n\n        mvc.perform(get(\"/api/v1/links/upd-guard\"))\n                .andExpect(jsonPath(\"$.url\").value(\"https://example.com/guarded\"));\n    }\n}\n"
+      }
+    ],
+    "mappings": [
+      {
+        "ac": "AC1",
+        "tests": [
+          "com.agentic.shortener.link.UpdateLinkApiIntegrationTest#updatesTheDestinationAndRecordsWhen"
+        ]
+      },
+      {
+        "ac": "AC2",
+        "tests": [
+          "com.agentic.shortener.link.UpdateLinkApiIntegrationTest#redirectUsesTheNewDestinationImmediately"
+        ]
+      },
+      {
+        "ac": "AC3",
+        "tests": [
+          "com.agentic.shortener.link.UpdateLinkApiIntegrationTest#rejectsInvalidUrlsMissingKeysUnknownAndDeactivatedLinks"
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "decision": "Warm the cache before updating in the AC2 test",
+        "rationale": "Without a cached entry the test would pass even if eviction were missing.",
+        "alternatives": []
+      }
+    ]
+  },
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "latencyMillis": 0
+}

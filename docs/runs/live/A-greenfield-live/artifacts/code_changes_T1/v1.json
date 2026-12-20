@@ -1,0 +1,36 @@
+{
+  "task" : "T1",
+  "summary" : "RateLimiter is now a single Spring bean, built from ShortenerProperties and Clock, with a public release(key) that refunds one token. The existing 3-arg constructor is kept for RateLimiterTest. RateLimitFilter now uses the shared RateLimiter bean instead of building its own, so per-request and per-item charging use the same buckets. It exposes RATE_LIMITED_CODE, clientKey(request) and isEnabled() for BulkLinkService. It still filters exactly POST /api/v1/links and documents that the bulk path is charged per item instead. The 429 response body, status, headers and client key are unchanged, so single-link behaviour and its contract stay the same.",
+  "files" : [ {
+    "path" : "src/main/java/com/agentic/shortener/web/RateLimiter.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/RateLimiter.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/RateLimiter.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/RateLimiter.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/RateLimiter.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/RateLimitFilter.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/RateLimitFilter.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/RateLimitFilter.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/RateLimitFilter.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/RateLimitFilter.java",
+    "op" : "edit"
+  } ],
+  "editsHash" : "9c255c71024169fabc55b54ba47ca04fb97c27f291acb5dbe12e0c3e01d8ffbf"
+}

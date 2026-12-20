@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: url-shortener
+  datasource:
+    url: jdbc:h2:file:./data/shortener;MODE=PostgreSQL;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  cache:
+    type: caffeine
+    cache-names: links
+    caffeine:
+      spec: maximumSize=10000,expireAfterWrite=10m
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+shortener:
+  base-url: ${SHORTENER_BASE_URL:http://localhost:8080}
+  # Placeholders for local development only: the service refuses to start with them unless the
+  # 'local' or 'test' profile is active (see InsecureDefaultsCheck).
+  admin-api-key: ${SHORTENER_ADMIN_KEY:change-me-admin-key}
+  clicks:
+    visitor-salt: ${SHORTENER_VISITOR_SALT:change-me-visitor-salt}

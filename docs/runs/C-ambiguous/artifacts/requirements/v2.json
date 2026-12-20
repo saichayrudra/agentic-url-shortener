@@ -1,0 +1,21 @@
+{
+  "title" : "Block links to denylisted destination domains",
+  "summary" : "Refuse to create short links to denylisted domains, and stop existing links to those domains from redirecting (410 Gone). Scope from the clarification plus the product owner's amendment.",
+  "changeType" : "brownfield-enhancement",
+  "functional" : [ "Check every new destination against shortener.denylist.domains after URL validation.", "Check the stored destination against the denylist on every redirect." ],
+  "nonFunctional" : [ "No external calls and no new dependencies.", "The denylist is configuration (shortener.denylist.domains), empty by default, so existing deployments are unaffected.", "Error responses follow the existing problem+json format with a stable code." ],
+  "acceptanceCriteria" : [ {
+    "id" : "AC1",
+    "text" : "POST /api/v1/links with a destination whose host is a denylisted domain answers 400 with code blocked_domain and creates no link."
+  }, {
+    "id" : "AC2",
+    "text" : "A denylisted domain also blocks its subdomains, matching is case-insensitive and ignores a trailing dot, and lookalike domains (notevil.example when evil.example is listed) or the domain appearing only in the path are not blocked; malformed denylist entries fail at startup."
+  }, {
+    "id" : "AC3",
+    "text" : "GET /{code} for an existing link whose destination is on a denylisted domain answers 410 with code gone; links to other domains still redirect."
+  } ],
+  "assumptions" : [ "Denylist entries may be written as 'evil.example' or '*.evil.example'; both mean the domain and all subdomains.", "Changing the list requires a restart (it is configuration)." ],
+  "outOfScope" : [ "Removing or rewriting existing rows (they are refused at redirect time, not deleted)", "Interstitial warning pages", "External reputation services", "Admin API for the list" ],
+  "openQuestions" : [ ],
+  "requirementVersion" : 3
+}

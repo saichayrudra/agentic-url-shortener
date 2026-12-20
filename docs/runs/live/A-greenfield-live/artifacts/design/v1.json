@@ -1,0 +1,75 @@
+{
+  "summary" : "Add POST /api/v1/links/bulk. It takes {\"items\":[CreateLinkRequest...]} with 1 to 100 items. BulkLinkService processes the items in order. Each item goes through the existing LinkService.create, so URL validation, blocklist checks, alias policy, alias uniqueness and code generation are reused unchanged. Each item is committed in its own transaction. Quota comes from the same per-IP token bucket that RateLimitFilter uses for POST /api/v1/links. To share it, RateLimiter becomes a Spring singleton that both the filter and the bulk service inject. For each item, the service takes one token atomically (tryAcquire) before calling create, and returns it (release) if creation fails. Failed items therefore consume no quota, and concurrent bulk and single requests can never create more links than the bucket allows. When tryAcquire reports exhaustion, the current item and all later items are marked failed with the code rate_limited and are not attempted. The response is HTTP 200 with one result per item in input order, plus succeeded and failed counts. Per-item error codes come from a shared ErrorCodes mapping that GlobalExceptionHandler also uses, so the single and bulk endpoints report the same codes. There are no schema changes.",
+  "riskLevel" : "MEDIUM",
+  "apiChanges" : [ "New: POST /api/v1/links/bulk. Request: {\"items\":[{...same fields as CreateLinkRequest...}]}.", "Request-level rejections are HTTP 400 with the existing code invalid_request. This covers items missing or null, fewer than 1 or more than 100 items, and malformed JSON. No new error code is added.", "Success: HTTP 200 with body {\"succeeded\":n,\"failed\":m,\"results\":[...]}.", "Successful result: {\"index\":i,\"status\":\"succeeded\",\"link\":LinkResponse}.", "Failed result: {\"index\":i,\"status\":\"failed\",\"error\":{\"code\":...,\"message\":...}}.", "Per-item error codes reuse the existing values: invalid_url, invalid_request, alias_conflict, rate_limited, unavailable.", "POST /api/v1/links: the contract is unchanged (201 + LinkResponse, 429 rate_limited with Retry-After). It now shares the token bucket with the bulk endpoint, so bulk usage reduces the remaining single-link quota." ],
+  "dataChanges" : [ "No database schema change and no Flyway migration. Bulk items insert rows into the existing links table through LinkRepository via LinkService.create.", "In-memory quota state stays in the RateLimiter buckets keyed by client IP. The limiter moves from a private instance inside RateLimitFilter to a single shared Spring bean, so the bulk path and the single path draw from the same buckets." ],
+  "impact" : {
+    "modules" : [ "web: RateLimiter, RateLimitFilter, GlobalExceptionHandler, new ErrorCodes", "link: LinkController plus new BulkLinkService, BulkCreateLinkRequest, BulkCreateLinkResponse, BulkItemResult", "link.LinkService is reused as is, not modified" ],
+    "apis" : [ "POST /api/v1/links/bulk (new)", "POST /api/v1/links: quota is now shared with bulk; the contract is unchanged", "GET /{code} redirect: no change, but it resolves bulk-created codes (AC1)" ],
+    "dataFlows" : [ "Single path (unchanged): RateLimitFilter.doFilterInternal calls RateLimiter.tryAcquire(RateLimitFilter.clientKey(req)), then LinkController.create, then LinkService.create in a transaction, then the links table.", "Bulk path, request level: RateLimitFilter does not filter /api/v1/links/bulk. LinkController.createBulk runs @Valid on BulkCreateLinkRequest, which checks the size limits only. It then calls BulkLinkService.createAll(items, clientKey).", "Bulk path, per item, in order: validate the item with jakarta Validator. If invalid, fail with invalid_request and take no token. Otherwise call tryAcquire(key). If it returns a value greater than 0, mark this item and all remaining items rate_limited and stop. Otherwise call LinkService.create, which commits independently. On exception, call release(key) and map the exception through ErrorCodes.", "Caches and async: there are no caches on the create path and no async processing. Any LinkResolver caching applies only to reads of new codes." ],
+    "compatibility" : "This change is additive. The single-link endpoint keeps the same path, status codes, body, error codes and 429 behaviour. The change to RateLimitFilter is internal: it injects the shared RateLimiter instead of building its own, and keeps the same capacity, refill and enabled settings. RateLimiterTest keeps using the public 3-arg constructor, which stays. Existing tests (AC17) are expected to pass unchanged. One observable difference: a client's bulk usage now reduces the single-link quota available to that client, which the requirements ask for.",
+    "computedCallers" : [ {
+      "file" : "src/test/java/com/agentic/shortener/web/RateLimiterTest.java",
+      "kind" : "test",
+      "uses" : [ "RateLimiter" ]
+    } ]
+  },
+  "tasks" : [ {
+    "id" : "T1",
+    "approach" : "RateLimiter changes:\n- Keep the existing 3-arg constructor so RateLimiterTest is unaffected.\n- Annotate the class with @Component.\n- Add an @Autowired constructor RateLimiter(ShortenerProperties, Clock) that reads rateLimit().capacity() and refillPerMinute().\n- Keep tryAcquire(key) as the atomic acquire. It synchronizes on the bucket, so concurrent bulk and single callers are serialized per key.\n- Add public void release(String key). It synchronizes on the bucket, refills, then sets tokens = min(capacity, tokens + 1). It does nothing if no bucket exists.\n\nRateLimitFilter changes:\n- Inject the RateLimiter bean instead of constructing one.\n- Add public static final String RATE_LIMITED_CODE = \"rate_limited\" and use it in the 429 body.\n- Add public static String clientKey(HttpServletRequest), which returns request.getRemoteAddr(). This is the same key as today, and no X-Forwarded-For is honoured.\n- Add public boolean isEnabled(), or expose enabled via the properties.\n- Keep shouldNotFilter matching exactly POST /api/v1/links. The bulk path is then explicitly not charged per request (a comment documents this), because quota is charged per item by BulkLinkService.\n- The single endpoint has no authentication today, so authentication behaviour is untouched. Bulk gets identical treatment for AC16.",
+    "files" : [ {
+      "path" : "src/main/java/com/agentic/shortener/web/RateLimiter.java",
+      "change" : "modify"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/web/RateLimitFilter.java",
+      "change" : "modify"
+    } ]
+  }, {
+    "id" : "T2",
+    "approach" : "Request and response types:\n- BulkCreateLinkRequest is a record (@NotNull @Size(min=1,max=100) List<CreateLinkRequest> items). Items are deliberately not @Valid-cascaded, so one bad item cannot cause a whole-request 400.\n- BulkItemResult is a record (int index, String status, LinkResponse link, Error error), annotated @JsonInclude(NON_NULL). The nested record Error holds (String code, String message). It has static factories succeeded and failed.\n- BulkCreateLinkResponse is a record (int succeeded, int failed, List<BulkItemResult> results), built from the results so the counts always match (AC15).\n\nErrorCodes (new, web):\n- Constants INVALID_URL, INVALID_REQUEST, ALIAS_CONFLICT, RATE_LIMITED (= RateLimitFilter.RATE_LIMITED_CODE), UNAVAILABLE, NOT_FOUND, GONE, UNAUTHORIZED.\n- Method static String codeFor(Throwable). It maps InvalidUrlException to invalid_url, IllegalArgumentException to invalid_request, AliasConflictException to alias_conflict, and anything else to unavailable.\n\nGlobalExceptionHandler:\n- Switch the string literals to the ErrorCodes constants. No behaviour change.\n\nBulkLinkService (@Service, deliberately not @Transactional):\n- Dependencies: LinkService, RateLimiter, jakarta.validation.Validator, ShortenerProperties.\n- Method: BulkCreateLinkResponse createAll(List<CreateLinkRequest>, String clientKey).\n- Steps for each index in order:\n  1. A null item fails with invalid_request.\n  2. Run Validator.validate(item). If there are violations, fail with invalid_request, with the message formatted 'field message; ...' to match the single endpoint. No token is taken.\n  3. If rate limiting is enabled and limiter.tryAcquire(key) > 0, mark this item and all remaining items failed with code rate_limited and message 'rate limit exceeded', then break.\n  4. Call linkService.create(item) through the Spring proxy, so each item has its own transaction. Record a success.\n  5. On RuntimeException, call limiter.release(key) when enabled, then record a failure with ErrorCodes.codeFor(e) and e.getMessage(). Unexpected exceptions are logged and given the message 'the service could not complete the request'.\n- Duplicate aliases within one batch resolve naturally: item 0 commits first, so a later item hits AliasConflictException (AC8).\n\nLinkController:\n- Add @PostMapping(\"/bulk\") createBulk(@Valid @RequestBody BulkCreateLinkRequest, HttpServletRequest). It calls bulkLinkService.createAll(req.items(), RateLimitFilter.clientKey(http)) and returns ResponseEntity.ok.\n- Size violations surface as MethodArgumentNotValidException, which becomes 400 invalid_request before any token is taken or any row is written (AC2, AC3).\n- The existing create method is untouched.",
+    "files" : [ {
+      "path" : "src/main/java/com/agentic/shortener/link/BulkCreateLinkRequest.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/BulkCreateLinkResponse.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/BulkItemResult.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/BulkLinkService.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/LinkController.java",
+      "change" : "modify"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/web/ErrorCodes.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+      "change" : "modify"
+    } ]
+  } ],
+  "risks" : [ {
+    "risk" : "The quota could be over-consumed or bypassed under concurrency (AC14).",
+    "mitigation" : "A token is taken per item before creation, using the existing per-bucket synchronized tryAcquire. Bulk and single paths share one RateLimiter bean. Release happens only after a failed create, so the total number of links created never exceeds the tokens granted. A concurrency integration test (AC14) covers this."
+  }, {
+    "risk" : "A release after a failed item can make a concurrent request see a transient token, or briefly see exhaustion.",
+    "mitigation" : "This never allows over-creation, because every success holds a token. The release is capped at capacity, so it cannot inflate the quota."
+  }, {
+    "risk" : "If BulkLinkService were @Transactional, or called LinkService.create on itself, one failure could roll back earlier items.",
+    "mitigation" : "BulkLinkService has no transaction. It calls the LinkService bean through its proxy, so each item commits independently. AC5, AC6 and AC10 verify the row counts."
+  }, {
+    "risk" : "An alias collision at the DB constraint level might surface as DataIntegrityViolationException rather than AliasConflictException.",
+    "mitigation" : "This is handled exactly as on the single path, since LinkService.create is reused. The case is covered by the AC6 and AC8 tests. If needed, ErrorCodes.codeFor can map DataIntegrityViolationException to alias_conflict."
+  }, {
+    "risk" : "Per-item bean validation messages could diverge from those of the single endpoint.",
+    "mitigation" : "Use the same 'field message' joining format as GlobalExceptionHandler.validation and the same invalid_request code."
+  }, {
+    "risk" : "Latency for 100 items.",
+    "mitigation" : "Processing is 100 sequential short transactions with no remote calls beyond the existing validation. This is well within the normal timeout. AC4 verifies it."
+  }, {
+    "risk" : "If the limiter were not a singleton, the filter and the service would hold separate buckets.",
+    "mitigation" : "RateLimiter is a @Component bean injected into both. No code path calls new RateLimiter except unit tests."
+  } ]
+}

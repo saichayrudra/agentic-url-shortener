@@ -1,0 +1,65 @@
+{
+  "key": "planning/1",
+  "agent": "planning",
+  "provenance": "authored-offline",
+  "model": "none (authored offline, not produced by a model)",
+  "promptSha256": null,
+  "note": "Scenario A planning: two tasks, T2 depends on T1.",
+  "response": {
+    "tasks": [
+      {
+        "id": "T1",
+        "title": "Bulk creation service and request/response types",
+        "dependsOn": [],
+        "acceptanceCriteria": [
+          "AC1",
+          "AC2",
+          "AC3"
+        ],
+        "files": [
+          "src/main/java/com/agentic/shortener/link/BulkCreateRequest.java",
+          "src/main/java/com/agentic/shortener/link/BulkItemResult.java",
+          "src/main/java/com/agentic/shortener/link/BulkCreateResponse.java",
+          "src/main/java/com/agentic/shortener/link/BulkLinkService.java"
+        ]
+      },
+      {
+        "id": "T2",
+        "title": "Bulk endpoint and rate-limit coverage",
+        "dependsOn": [
+          "T1"
+        ],
+        "acceptanceCriteria": [
+          "AC1",
+          "AC3",
+          "AC4"
+        ],
+        "files": [
+          "src/main/java/com/agentic/shortener/link/BulkLinkController.java",
+          "src/main/java/com/agentic/shortener/web/RateLimitFilter.java"
+        ]
+      }
+    ],
+    "sequencingRationale": "T2 exposes the service and types T1 creates, so it must follow T1. Tests are written in parallel by the testing stage against the API contract.",
+    "decisions": [
+      {
+        "decision": "Reuse LinkService.create for every item",
+        "rationale": "Keeps one implementation of validation, alias policy and conflict handling, so bulk cannot drift from single create.",
+        "alternatives": [
+          "batch insert with saveAll",
+          "a separate validation path for bulk"
+        ]
+      },
+      {
+        "decision": "Separate BulkLinkController instead of extending LinkController",
+        "rationale": "Keeps the existing controller unchanged; the new endpoint is additive.",
+        "alternatives": [
+          "add a method to LinkController"
+        ]
+      }
+    ]
+  },
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "latencyMillis": 0
+}

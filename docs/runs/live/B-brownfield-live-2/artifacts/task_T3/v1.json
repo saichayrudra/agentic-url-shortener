@@ -1,0 +1,26 @@
+{
+  "task" : {
+    "id" : "T3",
+    "title" : "Guarantee redirects are 302 with Cache-Control: no-store",
+    "dependsOn" : [ ],
+    "acceptanceCriteria" : [ "AC2", "AC12" ],
+    "files" : [ "src/main/java/com/agentic/shortener/redirect/RedirectController.java" ],
+    "notes" : "Ensure every redirect for an active link returns HttpStatus.FOUND (302) with a Location header and 'Cache-Control: no-store'. Replace any 301 or MOVED_PERMANENTLY and any max-age, public or immutable directives. Deactivated or not-found responses keep their current status and body, per NF5."
+  },
+  "design" : {
+    "id" : "T3",
+    "approach" : "RedirectController.redirect already returns ResponseEntity.status(HttpStatus.FOUND) with a Location header and CacheControl.noStore(), and there is no 301 or max-age anywhere. No production change is needed, and RedirectController.java is not modified. Add a regression test for AC12:\n- GET and HEAD on an active link return 302.\n- Cache-Control equals 'no-store', with no max-age>0, 'immutable' or 'public'.\n- Location equals the target.\n- After a PATCH, the status is still 302 with the new Location.\n- Deactivated and unknown codes keep their existing status codes (LinkGoneException / LinkNotFoundException mapping), which guards NF5.",
+    "files" : [ {
+      "path" : "src/test/java/com/agentic/shortener/redirect/RedirectCachingIntegrationTest.java",
+      "change" : "create"
+    } ]
+  },
+  "acceptanceCriteria" : [ {
+    "id" : "AC2",
+    "text" : "After AC1, GET /C returns HTTP 302 with Location header equal to B. This holds for the first request issued immediately after the update response is received, with no delay."
+  }, {
+    "id" : "AC12",
+    "text" : "Every redirect response from GET /{code} for an active link has status 302, never 301. It has no Cache-Control header permitting long-lived caching: no 'max-age' greater than 0, no 'immutable', no 'public' with max-age. If a redirect previously returned 301, it now returns 302 with 'Cache-Control: no-store'."
+  } ],
+  "constraints" : [ "NF1: Consistency: the update is atomic. A redirect served after the update request returns uses the new destination. There is no window in which the old destination is served by this service after a successful response.", "NF2: Security: unauthenticated or wrongly authenticated requests must not change any data and must not reveal whether a code exists beyond what the deactivation endpoint already reveals.", "NF3: Schema change is delivered as a forward-only, backward-compatible database migration using the project's existing migration tool. It adds a nullable last-modified column, and existing rows remain valid.", "NF4: Timestamps are stored and returned in UTC, in the same format (ISO-8601) as the existing createdAt field.", "NF5: Behaviour and response formats of the existing create, redirect, deactivate and reactivate endpoints do not change, except for the added last-modified field and the 302 requirement in F8.", "NF6: Concurrent updates to the same link follow last-write-wins. Each successful update leaves the link in a consistent state (destination and timestamp from the same update)." ]
+}

@@ -1,0 +1,25 @@
+{
+  "task" : {
+    "id" : "T2",
+    "title" : "Make all redirects 302 with Cache-Control: no-store",
+    "dependsOn" : [ ],
+    "acceptanceCriteria" : [ "AC2", "AC10" ],
+    "files" : [ "src/main/java/com/agentic/shortener/redirect/RedirectController.java" ]
+  },
+  "design" : {
+    "id" : "T2",
+    "approach" : "RedirectController.redirect already returns HttpStatus.FOUND (302) with CacheControl.noStore(), and there is no 301 path in the codebase. No production change is needed, so RedirectController.java is not modified. Add an integration test that asserts 302, Location == target and Cache-Control contains no-store for an active link (AC10). Extend it to cover update-then-redirect with a warmed cache: redirect once, PATCH, redirect again, expect the new Location (AC2). Also assert that a deactivated link's redirect response is identical before and after a PATCH (AC11).",
+    "files" : [ {
+      "path" : "src/test/java/com/agentic/shortener/redirect/RedirectIntegrationTest.java",
+      "change" : "create"
+    } ]
+  },
+  "acceptanceCriteria" : [ {
+    "id" : "AC2",
+    "text" : "Given AC1 has completed, when a client sends GET to the redirect endpoint for C, then the response is 302, the Location header equals B and the Cache-Control header contains 'no-store'. No intermediate request still redirects to A."
+  }, {
+    "id" : "AC10",
+    "text" : "For any active link, the redirect endpoint returns status 302 (never 301) with 'Cache-Control: no-store'."
+  } ],
+  "constraints" : [ "NF1: The update is atomic. The destination URL and the 'last updated' timestamp are persisted in the same transaction.", "NF2: Schema changes, such as a new nullable 'updated_at' column, are delivered as a versioned migration using the project's existing migration tool. Existing rows stay valid.", "NF3: Concurrent updates to the same link follow last-write-wins semantics. Neither request causes a 500 error and no data is corrupted.", "NF4: The admin key is never logged. Successful destination changes are logged with the code, the old URL and the new URL, at the level used for other admin actions such as deactivation.", "NF5: Existing behaviour of creation, redirect (apart from the 301→302 change in F6), deactivation and stats endpoints is not affected. Existing automated tests continue to pass." ]
+}

@@ -1,0 +1,62 @@
+{
+  "task" : {
+    "id" : "T1",
+    "title" : "Expose reusable per-caller quota consumption and shared error-code mapping",
+    "dependsOn" : [ ],
+    "acceptanceCriteria" : [ "AC2", "AC4", "AC5", "AC11", "AC12", "AC13", "AC14" ],
+    "files" : [ "src/main/java/com/agentic/shortener/web/RateLimiter.java", "src/main/java/com/agentic/shortener/web/RateLimitFilter.java", "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java", "src/main/java/com/agentic/shortener/web/RateLimitExceededException.java", "src/main/java/com/agentic/shortener/web/ApiErrorMapper.java" ],
+    "notes" : [ "Extract the caller-key resolution and the single-unit acquire logic from RateLimitFilter into a public RateLimiter API, for example String callerKey(HttpServletRequest) and boolean tryAcquire(String callerKey). The single endpoint must keep exactly its current behaviour, response status, headers and error code.", "RateLimitFilter must not consume a request-level unit for POST /api/v1/links/batch. Per A4, quota for the batch is consumed per item by the bulk service.", "RateLimitFilter must keep every other protection it applies to that path unchanged.", "Move the exception-to-(status, errorCode, message) mapping out of GlobalExceptionHandler into ApiErrorMapper. GlobalExceptionHandler delegates to it, and the bulk path reuses the same codes (NF2). The mapping covers InvalidUrlException, AliasConflictException, alias-policy and blocklist violations, and rate limit.", "Add RateLimitExceededException, or reuse the existing equivalent, so the bulk path can map the rate-limit code through ApiErrorMapper.", "GlobalExceptionHandler must map malformed JSON (HttpMessageNotReadableException) and bean-validation failures (MethodArgumentNotValidException) to HTTP 400." ]
+  },
+  "design" : {
+    "id" : "T1",
+    "approach" : "1) Create web/CreateLinkQuota (@Component). The constructor takes (ShortenerProperties, Clock, MeterRegistry) and builds the single RateLimiter from properties.rateLimit() the way the filter does today. It exposes: boolean enabled(); String callerKey(HttpServletRequest r), which returns r.getRemoteAddr() and keeps the existing comment about not trusting X-Forwarded-For; long tryAcquire(String key), which returns 0 when disabled or allowed and otherwise the retry-after seconds, incrementing shortener.ratelimit.rejected on denial; void recordRejected(int n), used by bulk for items skipped after the first denial. The RateLimiter class itself is unchanged.\n2) Change RateLimitFilter to inject CreateLinkQuota. shouldNotFilter keeps the exact predicate: !enabled || method != POST || URI != \"/api/v1/links\". Because the match is exact, /api/v1/links/batch is already excluded, and this is now documented with a comment and covered by a test. doFilterInternal calls quota.tryAcquire(quota.callerKey(request)) and writes the identical 429 problem JSON, Retry-After header and code. The literal code comes from ApiErrorMapper.RATE_LIMITED.\n3) Create web/RateLimitExceededException(long retryAfterSeconds), a RuntimeException with message 'rate limit exceeded, retry after N seconds'.\n4) Create web/ApiErrorMapper as a stateless @Component with static constants. It has record ApiError(HttpStatus status, String code, String message) and ApiError map(Throwable e), with these mappings: InvalidUrlException -> 400 invalid_url; IllegalArgumentException -> 400 invalid_request; AliasConflictException -> 409 alias_conflict; LinkNotFoundException -> 404 not_found; LinkGoneException -> 410 gone; AdminKeyGuard.UnauthorizedException -> 401 unauthorized; RateLimitExceededException -> 429 rate_limited; IllegalStateException -> 503 unavailable with the generic message; anything else -> 500 internal_error with a generic message. Lookup goes by the most specific class first, so subclasses of IllegalArgumentException keep their own mapping if declared. It also has ApiError fromViolations(Set<ConstraintViolation<?>>), which produces 400 invalid_request with detail 'field message; ...', the same format as the MethodArgumentNotValidException handler. That handler is refactored to share the same formatter.\n5) Change GlobalExceptionHandler so each existing @ExceptionHandler builds its ProblemDetail from mapper.map(e). Behaviour stays identical, including logging for IllegalStateException. Add a handler for RateLimitExceededException (429 plus Retry-After) for completeness. The MethodArgumentNotValidException and HttpMessageNotReadableException handlers keep returning 400 invalid_request.\n6) Tests: ApiErrorMapperTest, a table test asserting every code equals the one GlobalExceptionHandler emitted before the refactor; CreateLinkQuota unit tests; and RateLimitIntegrationTest extended to assert the single endpoint's 429 body and headers are unchanged and that POST /api/v1/links/batch does not consume a request-level token.",
+    "files" : [ {
+      "path" : "src/main/java/com/agentic/shortener/web/CreateLinkQuota.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/web/RateLimitFilter.java",
+      "change" : "modify"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/web/RateLimitExceededException.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/web/ApiErrorMapper.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+      "change" : "modify"
+    }, {
+      "path" : "src/test/java/com/agentic/shortener/web/ApiErrorMapperTest.java",
+      "change" : "create"
+    }, {
+      "path" : "src/test/java/com/agentic/shortener/web/CreateLinkQuotaTest.java",
+      "change" : "create"
+    }, {
+      "path" : "src/test/java/com/agentic/shortener/web/RateLimitIntegrationTest.java",
+      "change" : "modify"
+    } ]
+  },
+  "acceptanceCriteria" : [ {
+    "id" : "AC2",
+    "text" : "Given a bulk request with items [valid URL, invalid URL, valid URL], the response is HTTP 200. Results 0 and 2 are success. Result 1 is failed with the same error code the single endpoint returns for that invalid URL, plus a non-empty message. The database contains exactly 2 new link rows and none for item 1."
+  }, {
+    "id" : "AC4",
+    "text" : "Given a custom alias that already exists in the database, a bulk request with [item using that alias, valid item without alias] returns HTTP 200. Result 0 is failed with the same alias-conflict error code the single endpoint returns, and result 1 is success. The existing link with that alias is unchanged."
+  }, {
+    "id" : "AC5",
+    "text" : "Given a bulk request with an item whose custom alias violates the single endpoint's alias format rules, that item fails with the same error code the single endpoint returns for that alias. Other valid items in the request are created."
+  }, {
+    "id" : "AC11",
+    "text" : "Given a caller with remaining quota N, when they submit a bulk request with N+3 valid items, the response is HTTP 200. Results 0..N-1 are success. Results N..N+2 are failed with exactly the rate-limit error code the single endpoint uses. Exactly N new link rows exist."
+  }, {
+    "id" : "AC12",
+    "text" : "Given a caller whose quota is already exhausted, a bulk request with 5 valid items returns HTTP 200. All 5 results are failed with the single endpoint's rate-limit error code, and no new link rows are created."
+  }, {
+    "id" : "AC13",
+    "text" : "Given a caller who exactly exhausts their quota via a bulk request, a subsequent single-link create call by the same caller within the same rate-limit window is rejected with the single endpoint's normal rate-limit response. This shows bulk and single creation share the same quota."
+  }, {
+    "id" : "AC14",
+    "text" : "Given a destination URL that the single endpoint rejects due to an abuse protection (e.g. a blocked or disallowed destination), the same URL submitted as a bulk item fails with the identical error code, and no link row is created for it."
+  } ],
+  "constraints" : [ "NF1: The bulk endpoint must not provide a way around abuse protections. The quota consumed by a batch of N attempted items must equal the quota consumed by N single-link calls.", "NF2: Validation, alias and abuse rules must be reused from the existing single-link creation path rather than duplicated, so both endpoints cannot drift apart.", "NF3: Per-item persistence must be consistent. A failed item leaves no partial database rows, and a successful item is fully persisted and resolvable.", "NF4: Alias uniqueness must hold under concurrency. Concurrent batch and single requests for the same alias must result in exactly one link with that alias; the loser gets the alias-conflict error code.", "NF5: A full batch of 100 valid items must complete within the service's normal request timeout. Batch requests must not hold a single long transaction across all items.", "NF6: The request body size and the item limit (100) are enforced before any item is processed." ]
+}

@@ -1,0 +1,49 @@
+{
+  "key" : "planning/1",
+  "agent" : "planning",
+  "provenance" : "recorded-live",
+  "model" : "claude-opus-5-5",
+  "promptSha256" : "3d0c62e5f022a3c3b151c62fa0100dd9956be3fda616f4e0bf3039cc7b69704f",
+  "response" : {
+    "tasks" : [ {
+      "id" : "T1",
+      "title" : "Expose reusable per-caller quota consumption and shared error-code mapping",
+      "dependsOn" : [ ],
+      "acceptanceCriteria" : [ "AC2", "AC4", "AC5", "AC11", "AC12", "AC13", "AC14" ],
+      "files" : [ "src/main/java/com/agentic/shortener/web/RateLimiter.java", "src/main/java/com/agentic/shortener/web/RateLimitFilter.java", "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java", "src/main/java/com/agentic/shortener/web/RateLimitExceededException.java", "src/main/java/com/agentic/shortener/web/ApiErrorMapper.java" ],
+      "notes" : [ "Extract the caller-key resolution and the single-unit acquire logic from RateLimitFilter into a public RateLimiter API, for example String callerKey(HttpServletRequest) and boolean tryAcquire(String callerKey). The single endpoint must keep exactly its current behaviour, response status, headers and error code.", "RateLimitFilter must not consume a request-level unit for POST /api/v1/links/batch. Per A4, quota for the batch is consumed per item by the bulk service.", "RateLimitFilter must keep every other protection it applies to that path unchanged.", "Move the exception-to-(status, errorCode, message) mapping out of GlobalExceptionHandler into ApiErrorMapper. GlobalExceptionHandler delegates to it, and the bulk path reuses the same codes (NF2). The mapping covers InvalidUrlException, AliasConflictException, alias-policy and blocklist violations, and rate limit.", "Add RateLimitExceededException, or reuse the existing equivalent, so the bulk path can map the rate-limit code through ApiErrorMapper.", "GlobalExceptionHandler must map malformed JSON (HttpMessageNotReadableException) and bean-validation failures (MethodArgumentNotValidException) to HTTP 400." ]
+    }, {
+      "id" : "T2",
+      "title" : "Add POST /api/v1/links/batch with per-item, per-transaction creation and partial success",
+      "dependsOn" : [ "T1" ],
+      "acceptanceCriteria" : [ "AC1", "AC2", "AC3", "AC4", "AC5", "AC6", "AC7", "AC8", "AC9", "AC10", "AC11", "AC12", "AC13", "AC14", "AC15", "AC16" ],
+      "files" : [ "src/main/java/com/agentic/shortener/link/BulkCreateLinksRequest.java", "src/main/java/com/agentic/shortener/link/BulkCreateLinksResponse.java", "src/main/java/com/agentic/shortener/link/BulkItemResult.java", "src/main/java/com/agentic/shortener/link/BulkLinkService.java", "src/main/java/com/agentic/shortener/link/LinkController.java" ],
+      "notes" : [ "BulkCreateLinksRequest holds @NotNull @Size(min=1,max=100) List<@Valid CreateLinkRequest> items. The request is rejected with 400 before any item is processed (NF6).", "BulkItemResult has index, a status of SUCCESS or FAILED, and either a nullable LinkResponse or a nullable errorCode plus message, never both.", "BulkLinkService.createAll(callerKey, items) has no @Transactional on the loop. For each index i, in order:", "  - If quota is already exhausted, the item is marked failed with the rate-limit code.", "  - Otherwise, follow the single endpoint's existing order of validation versus quota consumption (A3), so quota use matches N single calls (NF1).", "  - Call the existing transactional LinkService.create through its Spring proxy, so each item commits independently (NF3, NF5).", "  - Catch exceptions per item and convert them with ApiErrorMapper.", "Alias uniqueness relies on LinkService's existing check plus the DB unique constraint and its conversion to AliasConflictException. Because items run sequentially, an in-batch duplicate alias fails for the later item (F10, NF4).", "Per-item field-level validation errors on items must yield per-item failures, not a whole-request 400. Validate items programmatically using the same rules and codes the single endpoint applies, not via @Valid on the list.", "LinkController adds POST /api/v1/links/batch with the same authentication and authorization as POST /api/v1/links (F14, AC15). It always returns 200 with one result per item in input order (F5, F6)." ]
+    } ],
+    "sequencingRationale" : "T2 depends on T1 for two things it calls: the per-caller quota API and the shared error mapper. T1 is a behaviour-preserving refactor for the single endpoint plus the filter exclusion for the batch path. It can ship and be verified on its own before the bulk endpoint lands.",
+    "decisions" : [ {
+      "decision" : "Consume quota per item inside BulkLinkService and exclude the batch path from request-level consumption in RateLimitFilter.",
+      "rationale" : "NF1 and A4 require that N attempted items consume exactly N units, shared with the single endpoint (AC13). The filter can only count whole requests.",
+      "alternatives" : [ "Have the filter pre-reserve N units from the item count (requires parsing the body in the filter)", "Count the batch call as one unit plus N items" ]
+    }, {
+      "decision" : "Give each item its own transaction by calling the existing transactional LinkService.create from a separate bean, with no batch-wide transaction.",
+      "rationale" : "This satisfies partial success (F4), per-item consistency (NF3) and no long transaction (NF5). It also reuses the existing creation path (NF2).",
+      "alternatives" : [ "A single transaction with savepoints per item", "REQUIRES_NEW propagation on a new method" ]
+    }, {
+      "decision" : "Centralise the exception-to-error-code mapping in ApiErrorMapper and use it from both GlobalExceptionHandler and the bulk service.",
+      "rationale" : "Guarantees identical error codes across both endpoints (F8) and prevents drift (NF2).",
+      "alternatives" : [ "Duplicate the code constants in the bulk service" ]
+    }, {
+      "decision" : "No database migration.",
+      "rationale" : "Bulk-created links use the existing links table and its existing alias uniqueness constraint (F15, NF4).",
+      "alternatives" : [ "Add a batch_id column (not required and would make links distinguishable)" ]
+    }, {
+      "decision" : "Enforce the 1..100 size limit and body shape with bean validation on the wrapper. Validate item contents per item.",
+      "rationale" : "Malformed or oversized requests return 400 before any processing (F2, NF6, AC8–AC10). Item-level invalidity must produce per-item failures (AC2, AC5).",
+      "alternatives" : [ "Cascade @Valid into items (would turn item errors into whole-request 400s)" ]
+    } ]
+  },
+  "inputTokens" : 6998,
+  "outputTokens" : 3217,
+  "latencyMillis" : 29222
+}

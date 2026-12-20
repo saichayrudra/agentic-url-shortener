@@ -1,0 +1,24 @@
+{
+  "task" : "T1",
+  "summary" : "V3 migration adding links.updated_at; Link.changeTarget and getUpdatedAt; LinkResponse.updatedAt",
+  "files" : [ {
+    "path" : "src/main/resources/db/migration/V3__add_link_updated_at.sql",
+    "op" : "create"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/Link.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkResponse.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkResponse.java",
+    "op" : "edit"
+  } ],
+  "editsHash" : "c49187ee9bf2e47db53492fdb237b049224971fe0ffae0c94ef811fd5f8d6453"
+}

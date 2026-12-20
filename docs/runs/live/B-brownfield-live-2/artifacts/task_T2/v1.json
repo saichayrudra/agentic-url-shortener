@@ -1,0 +1,68 @@
+{
+  "task" : {
+    "id" : "T2",
+    "title" : "Implement admin PATCH /api/v1/links/{code} to change destination, with shared URL validation and resolver cache consistency",
+    "dependsOn" : [ "T1" ],
+    "acceptanceCriteria" : [ "AC1", "AC2", "AC3", "AC4", "AC5", "AC6", "AC7", "AC8", "AC9", "AC11", "AC13", "AC14" ],
+    "files" : [ "src/main/java/com/agentic/shortener/link/UpdateLinkRequest.java", "src/main/java/com/agentic/shortener/link/LinkController.java", "src/main/java/com/agentic/shortener/link/LinkService.java", "src/main/java/com/agentic/shortener/link/LinkResolver.java", "src/main/java/com/agentic/shortener/link/UrlValidator.java" ],
+    "notes" : "UpdateLinkRequest uses the same JSON field name and the same bean-validation annotations as the url field of CreateLinkRequest, so a missing or empty url produces an identical error. LinkController adds a PATCH handler on the same /api/v1/links/{code} mapping as DELETE. It invokes AdminKeyGuard first, exactly as the DELETE handler does, so a missing or wrong key is rejected before any lookup and nothing leaks about code existence. Only then does it validate the body and call LinkService.updateDestination(code, url). That method is @Transactional and does the following: \n1. Validates via the same UrlValidator call path used by create, throwing InvalidUrlException, which GlobalExceptionHandler maps identically. \n2. Loads the link or throws LinkNotFoundException (404). \n3. Calls link.changeDestination(url, Instant.now(clock)) and saves. \n4. Leaves the active flag, created_at and any other attributes untouched. \nIf UrlValidator logic currently lives partly in LinkService.create, extract it into UrlValidator so both paths call one component without changing behaviour. If LinkResolver caches code->destination, evict or refresh the entry for the code after the transaction commits, before the response is returned, so the next GET /{code} sees the new URL. Also confirm that the existing deactivate/reactivate code paths in LinkService do not modify updatedAt, and that reactivation resolves the currently stored destination."
+  },
+  "design" : {
+    "id" : "T2",
+    "approach" : "1. UpdateLinkRequest: create a record `UpdateLinkRequest(String url)`. Use the same JSON property name and copy exactly the jakarta.validation annotations present on CreateLinkRequest.url (if any) so that missing, empty and oversize values produce identical MethodArgumentNotValidException bodies. If CreateLinkRequest.url has no annotations, add none: UrlValidator.validate already rejects null and blank with InvalidUrlException('url is required'), giving parity.\n2. LinkController: add\n   `@PatchMapping(\"/{code}\") public LinkResponse update(@PathVariable String code, @RequestHeader(name = AdminKeyGuard.HEADER, required = false) String adminKey, @Valid @RequestBody UpdateLinkRequest request)`\n   - The first statement is adminKeyGuard.require(adminKey), followed by `return service.updateDestination(code, request.url());`.\n   - No lookup happens before the guard, so an unauthenticated caller learns nothing about code existence (NF2).\n3. LinkService: add `@Transactional public LinkResponse updateDestination(String code, String rawUrl)`.\n   - Call `String url = urlValidator.validate(rawUrl)` first. This is the same component and call as create(), so the validation rules are shared and no extraction is needed. Validation runs before lookup, so an invalid URL on an unknown code returns 400 just as create would. No row is touched on failure.\n   - Load the link with `repository.findByCode(code).orElseThrow(() -> new LinkNotFoundException(code))`.\n   - Set `Instant now = clock.instant()`, call `link.changeDestination(url, now)`, then `repository.saveAndFlush(link)`.\n   - Register an afterCommit TransactionSynchronization (via TransactionSynchronizationManager) that calls resolver.evict(code). Because LinkService is proxied, commit and eviction complete before control returns to the controller, so the eviction precedes the HTTP response (AC2, NF1).\n   - Return toResponse(link, now). The active flag is untouched, so a deactivated link stays DEACTIVATED (AC8) and an expired link stays EXPIRED.\n   - Last-write-wins (NF6): there is no @Version. Hibernate's default full-row UPDATE writes target_url and updated_at from the same entity state in one statement, so the row is always consistent.\n4. LinkResolver: no logic change. Optionally update the Javadoc to mention updateDestination as a writer that must evict.\n5. Leave LinkService.deactivate unchanged to respect NF5 scope. Moving its eviction to after-commit is recommended as a follow-up.\n6. Integration tests (new LinkUpdateIntegrationTest, using MutableClock/TestClockConfig):\n   - AC1–AC3, AC7, AC8, AC11, AC13.\n   - AC4/AC5: compare against DELETE responses.\n   - AC6: parameterised over the invalid cases in UrlValidatorTest and the existing create tests, comparing PATCH vs POST status and body.\n   - AC2 specifically: warm the cache with a GET /C before the PATCH, then assert the first GET after the PATCH returns Location B.\n   - AC9 cannot go through an API because none exists (see risks). Simulate reactivation with JdbcTemplate (UPDATE links SET active=true, deactivated_at=NULL) plus a resolver evict, and mark the test as covering storage semantics only.",
+    "files" : [ {
+      "path" : "src/main/java/com/agentic/shortener/link/UpdateLinkRequest.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/LinkController.java",
+      "change" : "modify"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/LinkService.java",
+      "change" : "modify"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/LinkResolver.java",
+      "change" : "modify"
+    }, {
+      "path" : "src/test/java/com/agentic/shortener/link/LinkUpdateIntegrationTest.java",
+      "change" : "create"
+    } ]
+  },
+  "acceptanceCriteria" : [ {
+    "id" : "AC1",
+    "text" : "Given an active link with code C pointing to URL A, when PATCH /api/links/C is called with the valid admin key and body {\"url\": B}, where B is a valid URL different from A, then the response is 200. The body contains code C, destination B, active=true and a non-null updatedAt that is greater than or equal to the request start time and greater than or equal to createdAt."
+  }, {
+    "id" : "AC2",
+    "text" : "After AC1, GET /C returns HTTP 302 with Location header equal to B. This holds for the first request issued immediately after the update response is received, with no delay."
+  }, {
+    "id" : "AC3",
+    "text" : "After AC1, the database row for code C has destination B and a non-null updated_at. Its code, created_at and active status equal their values before the update."
+  }, {
+    "id" : "AC4",
+    "text" : "PATCH /api/links/C without the admin key returns the same status code and error body format as calling the deactivation endpoint without the admin key. The database row for C is unchanged, and GET /C still redirects to A."
+  }, {
+    "id" : "AC5",
+    "text" : "PATCH /api/links/C with an incorrect admin key returns the same status code and error body format as calling the deactivation endpoint with an incorrect admin key. The database row for C is unchanged."
+  }, {
+    "id" : "AC6",
+    "text" : "For each invalid URL case rejected by the creation endpoint (at minimum: missing url, empty string, malformed URL, disallowed scheme such as 'javascript:' or 'ftp:', and any other case covered by existing creation validation tests), PATCH /api/links/C with the valid admin key returns the same status code and error body as POST to the creation endpoint with that URL. The database row for C is unchanged."
+  }, {
+    "id" : "AC7",
+    "text" : "PATCH /api/links/UNKNOWN with the valid admin key and a valid URL returns 404. No row is created."
+  }, {
+    "id" : "AC8",
+    "text" : "Given a deactivated link C pointing to A, PATCH /api/links/C with the valid admin key and valid URL B returns 200 with destination B and active=false. GET /C returns the same response as for a deactivated link before the update (no redirect to A or B)."
+  }, {
+    "id" : "AC9",
+    "text" : "Continuing AC8, after reactivating C through the existing reactivation mechanism, GET /C returns 302 with Location equal to B."
+  }, {
+    "id" : "AC11",
+    "text" : "Updating link C twice (to B, then to D) results in GET /C redirecting to D. The updatedAt value after the second update is greater than or equal to the value after the first update."
+  }, {
+    "id" : "AC13",
+    "text" : "Updating link C does not change any other link: rows for all other codes are byte-for-byte unchanged in destination, status, created_at and updated_at."
+  }, {
+    "id" : "AC14",
+    "text" : "Deactivating or reactivating a link does not change its updatedAt value."
+  } ],
+  "constraints" : [ "NF1: Consistency: the update is atomic. A redirect served after the update request returns uses the new destination. There is no window in which the old destination is served by this service after a successful response.", "NF2: Security: unauthenticated or wrongly authenticated requests must not change any data and must not reveal whether a code exists beyond what the deactivation endpoint already reveals.", "NF3: Schema change is delivered as a forward-only, backward-compatible database migration using the project's existing migration tool. It adds a nullable last-modified column, and existing rows remain valid.", "NF4: Timestamps are stored and returned in UTC, in the same format (ISO-8601) as the existing createdAt field.", "NF5: Behaviour and response formats of the existing create, redirect, deactivate and reactivate endpoints do not change, except for the added last-modified field and the 302 requirement in F8.", "NF6: Concurrent updates to the same link follow last-write-wins. Each successful update leaves the link in a consistent state (destination and timestamp from the same update)." ]
+}

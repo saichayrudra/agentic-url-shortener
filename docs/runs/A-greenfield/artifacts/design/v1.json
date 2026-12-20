@@ -1,0 +1,50 @@
+{
+  "summary" : "Additive endpoint. BulkLinkController (POST /api/v1/links/bulk) validates only the batch size via @Size on BulkCreateRequest.links, then BulkLinkService loops over the items in order and calls LinkService.create for each one, translating InvalidUrlException, AliasConflictException and IllegalArgumentException into per-item failures. No surrounding transaction: each item commits on its own. RateLimitFilter matches both create paths so they share one budget.",
+  "riskLevel" : "MEDIUM",
+  "apiChanges" : [ "New POST /api/v1/links/bulk returning {created, failed, results[{index, status, link?, error?, detail?}]}" ],
+  "dataChanges" : [ ],
+  "impact" : {
+    "modules" : [ "link", "web" ],
+    "apis" : [ "POST /api/v1/links/bulk (new)", "POST /api/v1/links (unchanged; shares its rate limit)" ],
+    "dataFlows" : [ "Bulk items go through LinkService.create, so the redirect cache is untouched (only new codes are written)", "RateLimitFilter now applies to the bulk path" ],
+    "compatibility" : "Fully additive; existing endpoints and responses are unchanged.",
+    "computedCallers" : [ ]
+  },
+  "tasks" : [ {
+    "id" : "T1",
+    "approach" : "Records BulkCreateRequest(@NotNull @Size(min=1,max=100) List<CreateLinkRequest> links), BulkItemResult(index,status,link,error,detail) with NON_NULL JSON inclusion, BulkCreateResponse(created, failed, results). BulkLinkService.createAll calls LinkService.create per item and maps exceptions to error codes; a null item fails with invalid_request.",
+    "files" : [ {
+      "path" : "src/main/java/com/agentic/shortener/link/BulkCreateRequest.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/BulkItemResult.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/BulkCreateResponse.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/BulkLinkService.java",
+      "change" : "create"
+    } ]
+  }, {
+    "id" : "T2",
+    "approach" : "BulkLinkController maps POST /api/v1/links/bulk with @Valid so a bad batch size becomes MethodArgumentNotValidException (400 invalid_request through GlobalExceptionHandler). RateLimitFilter.shouldNotFilter checks a set of create paths.",
+    "files" : [ {
+      "path" : "src/main/java/com/agentic/shortener/link/BulkLinkController.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/web/RateLimitFilter.java",
+      "change" : "modify"
+    } ]
+  } ],
+  "risks" : [ {
+    "risk" : "Bulk becomes a way to bypass the create rate limit",
+    "mitigation" : "Shared limiter plus a hard cap of 100 items per request"
+  }, {
+    "risk" : "@Valid cascading into items would fail the whole batch for one bad row",
+    "mitigation" : "Items are deliberately not annotated @Valid; LinkService validates each one"
+  }, {
+    "risk" : "Long batches hold a request thread",
+    "mitigation" : "100-item cap; each item is a single indexed insert"
+  } ]
+}

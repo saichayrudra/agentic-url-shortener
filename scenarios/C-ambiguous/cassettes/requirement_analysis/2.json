@@ -1,0 +1,52 @@
+{
+  "key": "requirement_analysis/2",
+  "agent": "requirement-analysis",
+  "provenance": "authored-offline",
+  "model": "none (authored offline, not produced by a model)",
+  "promptSha256": null,
+  "note": "Scenario C, second analysis with the clarification answers in the prompt: testable spec within the answered scope.",
+  "response": {
+    "title": "Block links to denylisted destination domains",
+    "summary": "Refuse to create short links whose destination host is on a configured domain denylist (including subdomains). Scope from the clarification: creation only, configuration-managed list, no external services.",
+    "changeType": "brownfield-enhancement",
+    "functional": [
+      "Check every new destination against shortener.denylist.domains after URL validation."
+    ],
+    "nonFunctional": [
+      "No external calls and no new dependencies.",
+      "The denylist is configuration (shortener.denylist.domains), empty by default, so existing deployments are unaffected.",
+      "Error responses follow the existing problem+json format with a stable code."
+    ],
+    "acceptanceCriteria": [
+      {
+        "id": "AC1",
+        "text": "POST /api/v1/links with a destination whose host is a denylisted domain answers 400 with code blocked_domain and creates no link."
+      },
+      {
+        "id": "AC2",
+        "text": "A denylisted domain also blocks its subdomains, matching is case-insensitive and ignores a trailing dot, and lookalike domains (notevil.example when evil.example is listed) or the domain appearing only in the path are not blocked; malformed denylist entries fail at startup."
+      }
+    ],
+    "assumptions": [
+      "Denylist entries may be written as 'evil.example' or '*.evil.example'; both mean the domain and all subdomains.",
+      "Changing the list requires a restart (it is configuration)."
+    ],
+    "outOfScope": [
+      "Existing links (per Q3 answer)",
+      "Interstitial warning pages",
+      "External reputation services",
+      "Admin API for the list"
+    ],
+    "openQuestions": [],
+    "decisions": [
+      {
+        "decision": "Follow the clarified scope exactly",
+        "rationale": "Answers from security-lead to Q1-Q3.",
+        "alternatives": []
+      }
+    ]
+  },
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "latencyMillis": 0
+}

@@ -1,0 +1,759 @@
+{
+  "runId" : "C-ambiguous",
+  "workflowId" : "sdlc-url-shortener@v1",
+  "scenarioId" : "C-ambiguous",
+  "scenarioDir" : "/home/user/agentic-url-shortener/scenarios/C-ambiguous",
+  "mode" : "replay",
+  "recording" : "authored",
+  "decisionsMode" : "scripted",
+  "requirementVersion" : 3,
+  "status" : "COMPLETED",
+  "baselineCommit" : "690f33f3aae3e6d30bca11482cd902590363dd9a",
+  "releaseTag" : "release-C-ambiguous",
+  "createdAt" : "2026-12-20T00:28:59.175003781Z",
+  "finishedAt" : "2026-12-20T00:29:19.176513723Z",
+  "totalAttempts" : 17,
+  "routeBacks" : 0,
+  "llmCalls" : 13,
+  "approvalSeq" : 4,
+  "appliedAmendments" : [ "amendment-0" ],
+  "failureSignatures" : {
+    "CLARIFICATION_NEEDED:Q1: What should 'safer' do: block known-bad destination domains, show a warning page before redirecting, or check destinations with an external reputation service?|Q2: If we block domains, where does the list come from and who maintains it?|Q3: Should the rule apply only to new links, or also stop existing links from redirecting?" : 1
+  },
+  "consumedDecisions" : {
+    "requirement_analysis|CLARIFICATION" : 1,
+    "design|CHANGE_APPROVAL" : 2,
+    "release_readiness|RELEASE" : 1
+  },
+  "graph" : {
+    "workflow" : "sdlc-url-shortener",
+    "version" : 1,
+    "description" : "Requirements and codebase scan run in parallel; planning and design follow; code generation (expanded per planned task) runs in parallel with test writing; build-and-test joins them; code review and documentation run in parallel; release readiness joins and needs sign-off.\n",
+    "seedArtifacts" : [ "requirement_source", "task:T1", "task:T2", "task:T3" ],
+    "budgets" : {
+      "maxTotalAttempts" : 40,
+      "maxRouteBacks" : 3,
+      "maxLlmCalls" : 40,
+      "maxTasks" : 6
+    },
+    "nodes" : [ {
+      "id" : "requirement_analysis",
+      "agent" : "requirement-analysis",
+      "description" : "Interpret intent, surface ambiguity, normalize into testable acceptance criteria",
+      "dependsOn" : [ ],
+      "inputs" : [ "requirement_source" ],
+      "outputs" : [ "requirements" ],
+      "entryGates" : [ ],
+      "exitGates" : [ "requirements_schema", "no_blocking_questions" ],
+      "writes" : [ ],
+      "approval" : "NONE",
+      "impact" : "LOW",
+      "maxAttempts" : 3,
+      "timeoutSeconds" : 180,
+      "expandPerTask" : false
+    }, {
+      "id" : "codebase_scan",
+      "agent" : "codebase-scan",
+      "description" : "Index modules, endpoints, entities, migrations and tests of the target codebase",
+      "dependsOn" : [ ],
+      "inputs" : [ ],
+      "outputs" : [ "codebase_index" ],
+      "entryGates" : [ ],
+      "exitGates" : [ ],
+      "writes" : [ ],
+      "approval" : "NONE",
+      "impact" : "LOW",
+      "maxAttempts" : 2,
+      "timeoutSeconds" : 60,
+      "expandPerTask" : false
+    }, {
+      "id" : "planning",
+      "agent" : "planning",
+      "description" : "Decompose requirements into tasks with dependencies and sequencing",
+      "dependsOn" : [ "requirement_analysis", "codebase_scan" ],
+      "inputs" : [ "requirements", "codebase_index" ],
+      "outputs" : [ "task_plan" ],
+      "entryGates" : [ ],
+      "exitGates" : [ "task_graph_valid" ],
+      "writes" : [ ],
+      "approval" : "NONE",
+      "impact" : "LOW",
+      "maxAttempts" : 3,
+      "timeoutSeconds" : 180,
+      "expandPerTask" : false
+    }, {
+      "id" : "design",
+      "agent" : "architecture",
+      "description" : "Design the change, assess impact on modules, APIs and data flows, classify risk",
+      "dependsOn" : [ "planning" ],
+      "inputs" : [ "requirements", "task_plan", "codebase_index" ],
+      "outputs" : [ "design" ],
+      "entryGates" : [ ],
+      "exitGates" : [ "design_covers_tasks" ],
+      "writes" : [ ],
+      "approval" : "ON_HIGH_RISK",
+      "impact" : "MEDIUM",
+      "maxAttempts" : 3,
+      "timeoutSeconds" : 240,
+      "expandPerTask" : false
+    }, {
+      "id" : "code_generation:T1",
+      "agent" : "code-generation",
+      "description" : "Denylist configuration and domain matcher",
+      "dependsOn" : [ "design" ],
+      "inputs" : [ "task:T1" ],
+      "outputs" : [ "code_changes:T1" ],
+      "entryGates" : [ ],
+      "exitGates" : [ "policy_clean", "compiles" ],
+      "writes" : [ "src/main/**" ],
+      "approval" : "ON_HIGH_RISK",
+      "impact" : "MEDIUM",
+      "maxAttempts" : 2,
+      "timeoutSeconds" : 600,
+      "expandPerTask" : false,
+      "taskId" : "T1"
+    }, {
+      "id" : "code_generation:T2",
+      "agent" : "code-generation",
+      "description" : "Refuse denylisted destinations on create",
+      "dependsOn" : [ "design", "code_generation:T1" ],
+      "inputs" : [ "task:T2" ],
+      "outputs" : [ "code_changes:T2" ],
+      "entryGates" : [ ],
+      "exitGates" : [ "policy_clean", "compiles" ],
+      "writes" : [ "src/main/**" ],
+      "approval" : "ON_HIGH_RISK",
+      "impact" : "MEDIUM",
+      "maxAttempts" : 2,
+      "timeoutSeconds" : 600,
+      "expandPerTask" : false,
+      "taskId" : "T2"
+    }, {
+      "id" : "code_generation:T3",
+      "agent" : "code-generation",
+      "description" : "Refuse denylisted destinations on redirect",
+      "dependsOn" : [ "design", "code_generation:T2" ],
+      "inputs" : [ "task:T3" ],
+      "outputs" : [ "code_changes:T3" ],
+      "entryGates" : [ ],
+      "exitGates" : [ "policy_clean", "compiles" ],
+      "writes" : [ "src/main/**" ],
+      "approval" : "ON_HIGH_RISK",
+      "impact" : "MEDIUM",
+      "maxAttempts" : 2,
+      "timeoutSeconds" : 600,
+      "expandPerTask" : false,
+      "taskId" : "T3"
+    }, {
+      "id" : "testing",
+      "agent" : "testing",
+      "description" : "Write tests for every acceptance criterion, in parallel with implementation",
+      "dependsOn" : [ "design" ],
+      "inputs" : [ "requirements", "design", "codebase_index" ],
+      "outputs" : [ "test_plan" ],
+      "entryGates" : [ ],
+      "exitGates" : [ "policy_clean", "every_ac_has_test" ],
+      "writes" : [ "src/test/**" ],
+      "approval" : "NONE",
+      "impact" : "LOW",
+      "maxAttempts" : 2,
+      "timeoutSeconds" : 600,
+      "expandPerTask" : false
+    }, {
+      "id" : "build_and_test",
+      "agent" : "build-test",
+      "description" : "Join point; compile everything and run the full test suite",
+      "dependsOn" : [ "testing", "code_generation:T1", "code_generation:T2", "code_generation:T3" ],
+      "inputs" : [ "code_changes:*", "test_plan" ],
+      "outputs" : [ "test_report" ],
+      "entryGates" : [ ],
+      "exitGates" : [ "tests_pass" ],
+      "writes" : [ ],
+      "approval" : "NONE",
+      "impact" : "LOW",
+      "maxAttempts" : 2,
+      "timeoutSeconds" : 900,
+      "expandPerTask" : false
+    }, {
+      "id" : "code_review",
+      "agent" : "code-review",
+      "description" : "Re-verify policy, criteria coverage and hygiene on the final diff",
+      "dependsOn" : [ "build_and_test" ],
+      "inputs" : [ "test_report", "test_plan", "requirements" ],
+      "outputs" : [ "review" ],
+      "entryGates" : [ ],
+      "exitGates" : [ "no_blocking_findings" ],
+      "writes" : [ ],
+      "approval" : "NONE",
+      "impact" : "LOW",
+      "maxAttempts" : 2,
+      "timeoutSeconds" : 120,
+      "expandPerTask" : false
+    }, {
+      "id" : "documentation",
+      "agent" : "documentation",
+      "description" : "Update API and usage docs for the change",
+      "dependsOn" : [ "build_and_test" ],
+      "inputs" : [ "requirements", "design", "code_changes:*" ],
+      "outputs" : [ "docs_changes" ],
+      "entryGates" : [ ],
+      "exitGates" : [ "policy_clean", "docs_updated" ],
+      "writes" : [ "docs/**", "README.md" ],
+      "approval" : "NONE",
+      "impact" : "LOW",
+      "maxAttempts" : 2,
+      "timeoutSeconds" : 300,
+      "fallback" : "docs-template",
+      "expandPerTask" : false
+    }, {
+      "id" : "release_readiness",
+      "agent" : "release-readiness",
+      "description" : "Decide GO / NO_GO from recorded facts; a human gives final sign-off",
+      "dependsOn" : [ "code_review", "documentation" ],
+      "inputs" : [ "review", "docs_changes", "test_report" ],
+      "outputs" : [ "release_report" ],
+      "entryGates" : [ ],
+      "exitGates" : [ "audit_chain_valid", "approvals_current", "release_criteria_met" ],
+      "writes" : [ ],
+      "approval" : "ALWAYS",
+      "impact" : "HIGH",
+      "maxAttempts" : 1,
+      "timeoutSeconds" : 120,
+      "expandPerTask" : false
+    } ]
+  },
+  "nodes" : {
+    "requirement_analysis" : {
+      "id" : "requirement_analysis",
+      "agent" : "requirement-analysis",
+      "dependsOn" : [ ],
+      "status" : "SUCCEEDED",
+      "attempts" : 3,
+      "retryCount" : 0,
+      "llmCalls" : 3,
+      "inputRefs" : {
+        "requirement_source" : "618b7e7c2316a3bab4518763db89a8f3fac22759200f38ccd69e8091539c4c26"
+      },
+      "outputRefs" : [ "requirements@v2#216ae6ebd7b0" ],
+      "approvalStatus" : "NOT_REQUIRED",
+      "changedFiles" : [ ],
+      "lastFailureClass" : "CLARIFICATION_NEEDED",
+      "lastFailure" : "3 blocking question(s) need a human answer",
+      "decisions" : [ "Follow the clarified scope exactly", "Amendment overrides the Q3 answer" ],
+      "degraded" : false,
+      "firstStartedAt" : "2026-12-20T00:28:59.265925384Z",
+      "startedAt" : "2026-12-20T00:29:04.570418767Z",
+      "finishedAt" : "2026-12-20T00:29:04.576664588Z"
+    },
+    "codebase_scan" : {
+      "id" : "codebase_scan",
+      "agent" : "codebase-scan",
+      "dependsOn" : [ ],
+      "status" : "SUCCEEDED",
+      "attempts" : 1,
+      "retryCount" : 0,
+      "llmCalls" : 0,
+      "inputRefs" : { },
+      "outputRefs" : [ "codebase_index@v1#bcd9eceeac72" ],
+      "approvalStatus" : "NOT_REQUIRED",
+      "changedFiles" : [ ],
+      "decisions" : [ ],
+      "degraded" : false,
+      "firstStartedAt" : "2026-12-20T00:28:59.273283573Z",
+      "startedAt" : "2026-12-20T00:28:59.273283573Z",
+      "finishedAt" : "2026-12-20T00:28:59.351554685Z"
+    },
+    "planning" : {
+      "id" : "planning",
+      "agent" : "planning",
+      "dependsOn" : [ "requirement_analysis", "codebase_scan" ],
+      "status" : "SUCCEEDED",
+      "attempts" : 2,
+      "retryCount" : 0,
+      "llmCalls" : 2,
+      "inputRefs" : {
+        "requirements" : "216ae6ebd7b05e432f852743c31f7274e691474f351b12078c05aaa539f72522",
+        "codebase_index" : "bcd9eceeac72acd347bb9f04f9365a367783e9cd6718315668a6420d52c04ef2"
+      },
+      "outputRefs" : [ "task_plan@v2#4bfc37ba4507" ],
+      "approvalStatus" : "NOT_REQUIRED",
+      "changedFiles" : [ ],
+      "decisions" : [ "Separate DenylistProperties instead of extending ShortenerProperties", "Add a task instead of reopening T2" ],
+      "degraded" : false,
+      "firstStartedAt" : "2026-12-20T00:28:59.358540206Z",
+      "startedAt" : "2026-12-20T00:29:04.579901163Z",
+      "finishedAt" : "2026-12-20T00:29:04.586086280Z"
+    },
+    "design" : {
+      "id" : "design",
+      "agent" : "architecture",
+      "dependsOn" : [ "planning" ],
+      "status" : "SUCCEEDED",
+      "attempts" : 2,
+      "retryCount" : 0,
+      "llmCalls" : 2,
+      "inputRefs" : {
+        "requirements" : "216ae6ebd7b05e432f852743c31f7274e691474f351b12078c05aaa539f72522",
+        "task_plan" : "4bfc37ba4507f51598e8be5bda7dcc9fc2b84a7b528574ee33bcffb251be7e27",
+        "codebase_index" : "bcd9eceeac72acd347bb9f04f9365a367783e9cd6718315668a6420d52c04ef2"
+      },
+      "outputRefs" : [ "design@v2#3d6d61e4429f" ],
+      "approvalStatus" : "APPROVED",
+      "approvalId" : "APR-3",
+      "changedFiles" : [ ],
+      "decisions" : [ "Suffix match on '.'+domain", "Suffix match on '.'+domain" ],
+      "degraded" : false,
+      "firstStartedAt" : "2026-12-20T00:28:59.371001026Z",
+      "startedAt" : "2026-12-20T00:29:04.590404426Z",
+      "finishedAt" : "2026-12-20T00:29:04.847539411Z"
+    },
+    "code_generation" : {
+      "id" : "code_generation",
+      "agent" : "code-generation",
+      "dependsOn" : [ "design" ],
+      "status" : "SKIPPED",
+      "attempts" : 0,
+      "retryCount" : 0,
+      "llmCalls" : 0,
+      "inputRefs" : { },
+      "outputRefs" : [ ],
+      "approvalStatus" : "NOT_REQUIRED",
+      "changedFiles" : [ ],
+      "decisions" : [ "expanded into per-task nodes" ],
+      "degraded" : false
+    },
+    "testing" : {
+      "id" : "testing",
+      "agent" : "testing",
+      "dependsOn" : [ "design" ],
+      "status" : "SUCCEEDED",
+      "attempts" : 2,
+      "retryCount" : 0,
+      "llmCalls" : 2,
+      "inputRefs" : {
+        "requirements" : "216ae6ebd7b05e432f852743c31f7274e691474f351b12078c05aaa539f72522",
+        "design" : "3d6d61e4429f525c150fb1acb160f6c9031c82c2ea9f0731565ff20414aad521",
+        "codebase_index" : "bcd9eceeac72acd347bb9f04f9365a367783e9cd6718315668a6420d52c04ef2"
+      },
+      "outputRefs" : [ "test_plan@v2#03512186bab2" ],
+      "approvalStatus" : "NOT_REQUIRED",
+      "appliedCommit" : "ea6ed8fd603515b7f417a276de651fcafd62ed16",
+      "changedFiles" : [ "src/test/java/com/agentic/shortener/link/DomainDenylistTest.java", "src/test/java/com/agentic/shortener/link/DomainDenylistApiIntegrationTest.java" ],
+      "decisions" : [ ],
+      "degraded" : false,
+      "firstStartedAt" : "2026-12-20T00:28:59.589707431Z",
+      "startedAt" : "2026-12-20T00:29:04.915005746Z",
+      "finishedAt" : "2026-12-20T00:29:07.961417581Z"
+    },
+    "build_and_test" : {
+      "id" : "build_and_test",
+      "agent" : "build-test",
+      "dependsOn" : [ "testing", "code_generation:T1", "code_generation:T2", "code_generation:T3" ],
+      "status" : "SUCCEEDED",
+      "attempts" : 1,
+      "retryCount" : 0,
+      "llmCalls" : 0,
+      "inputRefs" : {
+        "code_changes:T1" : "b34d16e086b9c16d52ce1070120828df2711c31e6a431d84eefc609d0e482b02",
+        "code_changes:T2" : "c154beec89c420316986123d25d6f6aae2ebb6236db3f146511e2f81cace9ccc",
+        "code_changes:T3" : "d06e68c7fd75748c44d1963fcc82c07c23d375f1c5a74c221f729e65ebfe0a2e",
+        "test_plan" : "03512186bab2b3c7ae571c241dad879b2f461cec39c768c712af19ec44b615e0"
+      },
+      "outputRefs" : [ "test_report@v1#b41b539634c4" ],
+      "approvalStatus" : "NOT_REQUIRED",
+      "changedFiles" : [ ],
+      "decisions" : [ ],
+      "degraded" : false,
+      "firstStartedAt" : "2026-12-20T00:29:07.962860936Z",
+      "startedAt" : "2026-12-20T00:29:07.962860936Z",
+      "finishedAt" : "2026-12-20T00:29:18.913841136Z"
+    },
+    "code_review" : {
+      "id" : "code_review",
+      "agent" : "code-review",
+      "dependsOn" : [ "build_and_test" ],
+      "status" : "SUCCEEDED",
+      "attempts" : 1,
+      "retryCount" : 0,
+      "llmCalls" : 0,
+      "inputRefs" : {
+        "test_report" : "b41b539634c4e5ef9b10940e95aecbfbf7d5cf2df2d9a85ffbd846e664caaf3b",
+        "test_plan" : "03512186bab2b3c7ae571c241dad879b2f461cec39c768c712af19ec44b615e0",
+        "requirements" : "216ae6ebd7b05e432f852743c31f7274e691474f351b12078c05aaa539f72522"
+      },
+      "outputRefs" : [ "review@v1#ea8d0358c1a9" ],
+      "approvalStatus" : "NOT_REQUIRED",
+      "changedFiles" : [ ],
+      "decisions" : [ ],
+      "degraded" : false,
+      "firstStartedAt" : "2026-12-20T00:29:18.916252065Z",
+      "startedAt" : "2026-12-20T00:29:18.916252065Z",
+      "finishedAt" : "2026-12-20T00:29:18.988887777Z"
+    },
+    "documentation" : {
+      "id" : "documentation",
+      "agent" : "documentation",
+      "dependsOn" : [ "build_and_test" ],
+      "status" : "SUCCEEDED",
+      "attempts" : 1,
+      "retryCount" : 0,
+      "llmCalls" : 1,
+      "inputRefs" : {
+        "requirements" : "216ae6ebd7b05e432f852743c31f7274e691474f351b12078c05aaa539f72522",
+        "design" : "3d6d61e4429f525c150fb1acb160f6c9031c82c2ea9f0731565ff20414aad521",
+        "code_changes:T1" : "b34d16e086b9c16d52ce1070120828df2711c31e6a431d84eefc609d0e482b02",
+        "code_changes:T2" : "c154beec89c420316986123d25d6f6aae2ebb6236db3f146511e2f81cace9ccc",
+        "code_changes:T3" : "d06e68c7fd75748c44d1963fcc82c07c23d375f1c5a74c221f729e65ebfe0a2e"
+      },
+      "outputRefs" : [ "docs_changes@v1#bb4bc66c19cc" ],
+      "approvalStatus" : "NOT_REQUIRED",
+      "appliedCommit" : "1a9ededf85adce170272fe7696bc891ef7981416",
+      "changedFiles" : [ "README.md" ],
+      "decisions" : [ ],
+      "degraded" : false,
+      "firstStartedAt" : "2026-12-20T00:29:18.917075199Z",
+      "startedAt" : "2026-12-20T00:29:18.917075199Z",
+      "finishedAt" : "2026-12-20T00:29:19.011969693Z"
+    },
+    "release_readiness" : {
+      "id" : "release_readiness",
+      "agent" : "release-readiness",
+      "dependsOn" : [ "code_review", "documentation" ],
+      "status" : "SUCCEEDED",
+      "attempts" : 1,
+      "retryCount" : 0,
+      "llmCalls" : 0,
+      "inputRefs" : {
+        "review" : "ea8d0358c1a9592aba9ef3c8b59b51ba4394f351007864919d88b63633bac699",
+        "docs_changes" : "bb4bc66c19cc2f433c6a3d33585b826f55a9cb65b6f430e566ac43521c70197b",
+        "test_report" : "b41b539634c4e5ef9b10940e95aecbfbf7d5cf2df2d9a85ffbd846e664caaf3b"
+      },
+      "outputRefs" : [ "release_report@v1#e961d0d7c3aa" ],
+      "approvalStatus" : "APPROVED",
+      "approvalId" : "APR-4",
+      "changedFiles" : [ ],
+      "decisions" : [ ],
+      "degraded" : false,
+      "firstStartedAt" : "2026-12-20T00:29:19.013436497Z",
+      "startedAt" : "2026-12-20T00:29:19.013436497Z",
+      "finishedAt" : "2026-12-20T00:29:19.131618126Z"
+    },
+    "code_generation:T1" : {
+      "id" : "code_generation:T1",
+      "taskId" : "T1",
+      "agent" : "code-generation",
+      "dependsOn" : [ "design" ],
+      "status" : "SUCCEEDED",
+      "attempts" : 1,
+      "retryCount" : 0,
+      "llmCalls" : 1,
+      "inputRefs" : {
+        "task:T1" : "ec465785822e0423c14ecb12e535e3b4abaa6cba55275c2b87f257f3595a749b"
+      },
+      "outputRefs" : [ "code_changes:T1@v1#b34d16e086b9" ],
+      "approvalStatus" : "NOT_REQUIRED",
+      "appliedCommit" : "a468b9f66154a45e8d7327e126165fbe8defa524",
+      "changedFiles" : [ "src/main/java/com/agentic/shortener/config/DenylistProperties.java", "src/main/java/com/agentic/shortener/link/DomainDenylist.java" ],
+      "decisions" : [ ],
+      "degraded" : false,
+      "firstStartedAt" : "2026-12-20T00:28:59.588935519Z",
+      "startedAt" : "2026-12-20T00:28:59.588935519Z",
+      "finishedAt" : "2026-12-20T00:29:02.094338746Z"
+    },
+    "code_generation:T2" : {
+      "id" : "code_generation:T2",
+      "taskId" : "T2",
+      "agent" : "code-generation",
+      "dependsOn" : [ "design", "code_generation:T1" ],
+      "status" : "SUCCEEDED",
+      "attempts" : 1,
+      "retryCount" : 0,
+      "llmCalls" : 1,
+      "inputRefs" : {
+        "task:T2" : "9b2955ddd57730d07b12b86e1144fe19585c2ae94da0711be8e743445ad43efe"
+      },
+      "outputRefs" : [ "code_changes:T2@v1#c154beec89c4" ],
+      "approvalStatus" : "NOT_REQUIRED",
+      "appliedCommit" : "a80cb7864990e73bf688d7e459ce93199076bcad",
+      "changedFiles" : [ "src/main/java/com/agentic/shortener/link/BlockedDomainException.java", "src/main/java/com/agentic/shortener/link/LinkService.java", "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java" ],
+      "decisions" : [ ],
+      "degraded" : false,
+      "firstStartedAt" : "2026-12-20T00:29:02.096286534Z",
+      "startedAt" : "2026-12-20T00:29:02.096286534Z",
+      "finishedAt" : "2026-12-20T00:29:04.566206383Z"
+    },
+    "code_generation:T3" : {
+      "id" : "code_generation:T3",
+      "taskId" : "T3",
+      "agent" : "code-generation",
+      "dependsOn" : [ "design", "code_generation:T2" ],
+      "status" : "SUCCEEDED",
+      "attempts" : 1,
+      "retryCount" : 0,
+      "llmCalls" : 1,
+      "inputRefs" : {
+        "task:T3" : "d21b93aa5b0156544657638dd587e1c8dc21097f1c0b8436d3f474c0794b298b"
+      },
+      "outputRefs" : [ "code_changes:T3@v1#d06e68c7fd75" ],
+      "approvalStatus" : "NOT_REQUIRED",
+      "appliedCommit" : "63bb275e004c8e76ad18082724f229419cbeec18",
+      "changedFiles" : [ "src/main/java/com/agentic/shortener/link/LinkService.java" ],
+      "decisions" : [ "Check on the redirect path rather than deactivating rows" ],
+      "degraded" : false,
+      "firstStartedAt" : "2026-12-20T00:29:04.851223655Z",
+      "startedAt" : "2026-12-20T00:29:04.851223655Z",
+      "finishedAt" : "2026-12-20T00:29:07.889655174Z"
+    }
+  },
+  "approvals" : [ {
+    "id" : "APR-1",
+    "nodeId" : "requirement_analysis",
+    "kind" : "CLARIFICATION",
+    "status" : "ANSWERED",
+    "reason" : "3 blocking question(s) need a human answer",
+    "boundHashes" : {
+      "requirement_source" : "01ca4a6575e5f4f68a35da455fbec9d762e272d806f2bfb5aee4eda34fa99d5e"
+    },
+    "questions" : [ "Q1: What should 'safer' do: block known-bad destination domains, show a warning page before redirecting, or check destinations with an external reputation service? Options: [\"block known-bad domains\",\"interstitial warning page\",\"external reputation lookup (e.g. Safe Browsing)\"]", "Q2: If we block domains, where does the list come from and who maintains it? Options: [\"static list in application config\",\"database table with an admin API\",\"external feed\"]", "Q3: Should the rule apply only to new links, or also stop existing links from redirecting? Options: [\"new links only\",\"new and existing links\"]" ],
+    "answers" : {
+      "Q1" : "Block known-bad destination domains when a link is created. No warning pages and no calls to external reputation services.",
+      "Q2" : "A denylist in application configuration (shortener.denylist.domains), maintained by the security team. A listed domain also blocks its subdomains.",
+      "Q3" : "Only new links for now. Existing links are out of scope."
+    },
+    "decidedBy" : "security-lead",
+    "source" : "scripted:human-decisions.yaml",
+    "requestedAt" : "2026-12-20T00:28:59.337653156Z",
+    "decidedAt" : "2026-12-20T00:28:59.345356477Z"
+  }, {
+    "id" : "APR-2",
+    "nodeId" : "design",
+    "kind" : "CHANGE_APPROVAL",
+    "status" : "STALE",
+    "reason" : "change classified HIGH risk",
+    "riskLevel" : "HIGH",
+    "boundHashes" : {
+      "proposal" : "5b756663b23285145894701e7fbf102509a9c4c147e56be70ec2d3ae3786becd",
+      "requirements" : "74e6bc01022f23b8093164ae2b9397879f1c72c90d660d4446bceed17c51f963",
+      "task_plan" : "7fb76e7bc62dc496af784df14e08cc0df54149c48c04801c6861e38ecaaca74c",
+      "codebase_index" : "bcd9eceeac72acd347bb9f04f9365a367783e9cd6718315668a6420d52c04ef2"
+    },
+    "decidedBy" : "security-lead",
+    "comment" : "Denylist at creation only, as clarified.",
+    "source" : "scripted:human-decisions.yaml",
+    "requestedAt" : "2026-12-20T00:28:59.571076853Z",
+    "decidedAt" : "2026-12-20T00:28:59.573108113Z"
+  }, {
+    "id" : "APR-3",
+    "nodeId" : "design",
+    "kind" : "CHANGE_APPROVAL",
+    "status" : "APPROVED",
+    "reason" : "change classified HIGH risk",
+    "riskLevel" : "HIGH",
+    "boundHashes" : {
+      "proposal" : "81153f842224a4fda63486ed4b5dafa7f47bf49d996e50c0ca1386c153cb6e16",
+      "requirements" : "216ae6ebd7b05e432f852743c31f7274e691474f351b12078c05aaa539f72522",
+      "task_plan" : "4bfc37ba4507f51598e8be5bda7dcc9fc2b84a7b528574ee33bcffb251be7e27",
+      "codebase_index" : "bcd9eceeac72acd347bb9f04f9365a367783e9cd6718315668a6420d52c04ef2"
+    },
+    "decidedBy" : "security-lead",
+    "comment" : "Re-approved after the amendment: redirect-time check added as T3.",
+    "source" : "scripted:human-decisions.yaml",
+    "requestedAt" : "2026-12-20T00:29:04.841959115Z",
+    "decidedAt" : "2026-12-20T00:29:04.845451406Z"
+  }, {
+    "id" : "APR-4",
+    "nodeId" : "release_readiness",
+    "kind" : "RELEASE",
+    "status" : "APPROVED",
+    "reason" : "this stage always needs human sign-off",
+    "riskLevel" : "HIGH",
+    "boundHashes" : {
+      "proposal" : "480d39741fedf25640411084b50e7a6d37ed807b9c7e178ed335c586e27ca950",
+      "review" : "ea8d0358c1a9592aba9ef3c8b59b51ba4394f351007864919d88b63633bac699",
+      "docs_changes" : "bb4bc66c19cc2f433c6a3d33585b826f55a9cb65b6f430e566ac43521c70197b",
+      "test_report" : "b41b539634c4e5ef9b10940e95aecbfbf7d5cf2df2d9a85ffbd846e664caaf3b",
+      "workspaceHead" : "1a9ededf85adce170272fe7696bc891ef7981416"
+    },
+    "decidedBy" : "release-manager",
+    "comment" : "GO; denylist starts empty in production config until security provides the list.",
+    "source" : "scripted:human-decisions.yaml",
+    "requestedAt" : "2026-12-20T00:29:19.120438028Z",
+    "decidedAt" : "2026-12-20T00:29:19.130262717Z"
+  } ],
+  "artifacts" : [ {
+    "name" : "requirement_source",
+    "version" : 1,
+    "sha256" : "01ca4a6575e5f4f68a35da455fbec9d762e272d806f2bfb5aee4eda34fa99d5e",
+    "producer" : "human:C-ambiguous",
+    "file" : "artifacts/requirement_source/v1.json",
+    "createdAt" : "2026-12-20T00:28:59.218516704Z"
+  }, {
+    "name" : "requirement_source",
+    "version" : 2,
+    "sha256" : "f57dd45ed0756f45899f5d22bdd5cafa08969e5da0d629dbd10dca99eb4a4147",
+    "producer" : "human",
+    "file" : "artifacts/requirement_source/v2.json",
+    "createdAt" : "2026-12-20T00:28:59.347345687Z"
+  }, {
+    "name" : "requirement_source",
+    "version" : 3,
+    "sha256" : "618b7e7c2316a3bab4518763db89a8f3fac22759200f38ccd69e8091539c4c26",
+    "producer" : "human",
+    "file" : "artifacts/requirement_source/v3.json",
+    "createdAt" : "2026-12-20T00:29:04.567404607Z"
+  }, {
+    "name" : "codebase_index",
+    "version" : 1,
+    "sha256" : "bcd9eceeac72acd347bb9f04f9365a367783e9cd6718315668a6420d52c04ef2",
+    "producer" : "codebase_scan",
+    "file" : "artifacts/codebase_index/v1.json",
+    "createdAt" : "2026-12-20T00:28:59.351520081Z"
+  }, {
+    "name" : "requirements",
+    "version" : 1,
+    "sha256" : "74e6bc01022f23b8093164ae2b9397879f1c72c90d660d4446bceed17c51f963",
+    "producer" : "requirement_analysis",
+    "file" : "artifacts/requirements/v1.json",
+    "createdAt" : "2026-12-20T00:28:59.356317098Z"
+  }, {
+    "name" : "requirements",
+    "version" : 2,
+    "sha256" : "216ae6ebd7b05e432f852743c31f7274e691474f351b12078c05aaa539f72522",
+    "producer" : "requirement_analysis",
+    "file" : "artifacts/requirements/v2.json",
+    "createdAt" : "2026-12-20T00:29:04.576633235Z"
+  }, {
+    "name" : "code_changes:T1",
+    "version" : 1,
+    "sha256" : "b34d16e086b9c16d52ce1070120828df2711c31e6a431d84eefc609d0e482b02",
+    "producer" : "code_generation:T1",
+    "file" : "artifacts/code_changes_T1/v1.json",
+    "createdAt" : "2026-12-20T00:29:02.094259112Z"
+  }, {
+    "name" : "task_plan",
+    "version" : 1,
+    "sha256" : "7fb76e7bc62dc496af784df14e08cc0df54149c48c04801c6861e38ecaaca74c",
+    "producer" : "planning",
+    "file" : "artifacts/task_plan/v1.json",
+    "createdAt" : "2026-12-20T00:28:59.367198471Z"
+  }, {
+    "name" : "task_plan",
+    "version" : 2,
+    "sha256" : "4bfc37ba4507f51598e8be5bda7dcc9fc2b84a7b528574ee33bcffb251be7e27",
+    "producer" : "planning",
+    "file" : "artifacts/task_plan/v2.json",
+    "createdAt" : "2026-12-20T00:29:04.586046870Z"
+  }, {
+    "name" : "code_changes:T2",
+    "version" : 1,
+    "sha256" : "c154beec89c420316986123d25d6f6aae2ebb6236db3f146511e2f81cace9ccc",
+    "producer" : "code_generation:T2",
+    "file" : "artifacts/code_changes_T2/v1.json",
+    "createdAt" : "2026-12-20T00:29:04.566105292Z"
+  }, {
+    "name" : "code_changes:T3",
+    "version" : 1,
+    "sha256" : "d06e68c7fd75748c44d1963fcc82c07c23d375f1c5a74c221f729e65ebfe0a2e",
+    "producer" : "code_generation:T3",
+    "file" : "artifacts/code_changes_T3/v1.json",
+    "createdAt" : "2026-12-20T00:29:07.889609027Z"
+  }, {
+    "name" : "release_report",
+    "version" : 1,
+    "sha256" : "e961d0d7c3aa656d0692e9ea79cc2c3444a4d23ac03842dd6edd0c338b3ebc5c",
+    "producer" : "release_readiness",
+    "file" : "artifacts/release_report/v1.json",
+    "createdAt" : "2026-12-20T00:29:19.131595463Z"
+  }, {
+    "name" : "task:T3",
+    "version" : 1,
+    "sha256" : "d21b93aa5b0156544657638dd587e1c8dc21097f1c0b8436d3f474c0794b298b",
+    "producer" : "design",
+    "file" : "artifacts/task_T3/v1.json",
+    "createdAt" : "2026-12-20T00:29:04.848838453Z"
+  }, {
+    "name" : "task:T2",
+    "version" : 1,
+    "sha256" : "9b2955ddd57730d07b12b86e1144fe19585c2ae94da0711be8e743445ad43efe",
+    "producer" : "design",
+    "file" : "artifacts/task_T2/v1.json",
+    "createdAt" : "2026-12-20T00:28:59.585822928Z"
+  }, {
+    "name" : "proposal:release_readiness",
+    "version" : 1,
+    "sha256" : "a12eab0dacc9cb3d9d9c70f6e3babf2e38fb55cae0ffbb17d4be54ac900c6be6",
+    "producer" : "release_readiness",
+    "file" : "artifacts/proposal_release_readiness/v1.json",
+    "createdAt" : "2026-12-20T00:29:19.120348005Z"
+  }, {
+    "name" : "task:T1",
+    "version" : 1,
+    "sha256" : "ec465785822e0423c14ecb12e535e3b4abaa6cba55275c2b87f257f3595a749b",
+    "producer" : "design",
+    "file" : "artifacts/task_T1/v1.json",
+    "createdAt" : "2026-12-20T00:28:59.585586568Z"
+  }, {
+    "name" : "test_plan",
+    "version" : 1,
+    "sha256" : "bf0fff0c240013a97486a790f9c0cb9fd1ec7585b93ad9a53af09daaede13207",
+    "producer" : "testing",
+    "file" : "artifacts/test_plan/v1.json",
+    "createdAt" : "2026-12-20T00:28:59.671580144Z"
+  }, {
+    "name" : "test_plan",
+    "version" : 2,
+    "sha256" : "03512186bab2b3c7ae571c241dad879b2f461cec39c768c712af19ec44b615e0",
+    "producer" : "testing",
+    "file" : "artifacts/test_plan/v2.json",
+    "createdAt" : "2026-12-20T00:29:07.961393021Z"
+  }, {
+    "name" : "docs_changes",
+    "version" : 1,
+    "sha256" : "bb4bc66c19cc2f433c6a3d33585b826f55a9cb65b6f430e566ac43521c70197b",
+    "producer" : "documentation",
+    "file" : "artifacts/docs_changes/v1.json",
+    "createdAt" : "2026-12-20T00:29:19.011887224Z"
+  }, {
+    "name" : "review",
+    "version" : 1,
+    "sha256" : "ea8d0358c1a9592aba9ef3c8b59b51ba4394f351007864919d88b63633bac699",
+    "producer" : "code_review",
+    "file" : "artifacts/review/v1.json",
+    "createdAt" : "2026-12-20T00:29:18.988857499Z"
+  }, {
+    "name" : "proposal:design",
+    "version" : 1,
+    "sha256" : "f36f86daa7e59374fde9f7e041ef85a4eae86e7e61027583df1c33f2b73f2373",
+    "producer" : "design",
+    "file" : "artifacts/proposal_design/v1.json",
+    "createdAt" : "2026-12-20T00:28:59.570963722Z"
+  }, {
+    "name" : "proposal:design",
+    "version" : 2,
+    "sha256" : "d8c3c2fc0902f07a8fb6f8eaa043d319bd2a8adf8714b6a8fcaeb1159096254a",
+    "producer" : "design",
+    "file" : "artifacts/proposal_design/v2.json",
+    "createdAt" : "2026-12-20T00:29:04.841458869Z"
+  }, {
+    "name" : "design",
+    "version" : 1,
+    "sha256" : "f2e3a78c327fd4732a9af4e3829bc74e409d1d7a62c6163ef8f8fe6f637d1b1a",
+    "producer" : "design",
+    "file" : "artifacts/design/v1.json",
+    "createdAt" : "2026-12-20T00:28:59.583469751Z"
+  }, {
+    "name" : "design",
+    "version" : 2,
+    "sha256" : "3d6d61e4429f525c150fb1acb160f6c9031c82c2ea9f0731565ff20414aad521",
+    "producer" : "design",
+    "file" : "artifacts/design/v2.json",
+    "createdAt" : "2026-12-20T00:29:04.847503254Z"
+  }, {
+    "name" : "test_report",
+    "version" : 1,
+    "sha256" : "b41b539634c4e5ef9b10940e95aecbfbf7d5cf2df2d9a85ffbd846e664caaf3b",
+    "producer" : "build_and_test",
+    "file" : "artifacts/test_report/v1.json",
+    "createdAt" : "2026-12-20T00:29:18.913793953Z"
+  } ]
+}

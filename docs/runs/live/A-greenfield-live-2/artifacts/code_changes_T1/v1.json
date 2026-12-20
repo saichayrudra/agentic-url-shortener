@@ -1,0 +1,69 @@
+{
+  "task" : "T1",
+  "summary" : "Added CreateLinkQuota (shared per-caller create-link quota: caller key, single-unit tryAcquire, rejection metric), RateLimitExceededException, and ApiErrorMapper (single source of exception -> status/code/message mapping, plus validation-detail formatting). RateLimitFilter is changed via edits (not re-created) to delegate to CreateLinkQuota. Its exact-path predicate, which already excludes POST /api/v1/links/batch, is kept and documented, and the 429 body, Retry-After header and 'rate_limited' code are unchanged. GlobalExceptionHandler now builds every ProblemDetail from ApiErrorMapper, keeps logging for IllegalStateException, keeps 400 invalid_request for malformed JSON and bean-validation failures, and adds a 429 handler with Retry-After for RateLimitExceededException.",
+  "files" : [ {
+    "path" : "src/main/java/com/agentic/shortener/web/CreateLinkQuota.java",
+    "op" : "create"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/RateLimitExceededException.java",
+    "op" : "create"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/ApiErrorMapper.java",
+    "op" : "create"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/RateLimitFilter.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/RateLimitFilter.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/RateLimitFilter.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/RateLimitFilter.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/RateLimitFilter.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/RateLimitFilter.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+    "op" : "edit"
+  } ],
+  "editsHash" : "3ddcc9c59735c7ba332b730d462da157bb3c69e428dcb3f13329bdba4d15e5fd"
+}

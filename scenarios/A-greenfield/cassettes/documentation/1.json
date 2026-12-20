@@ -1,0 +1,27 @@
+{
+  "key": "documentation/1",
+  "agent": "documentation",
+  "provenance": "authored-offline",
+  "model": "none (authored offline, not produced by a model)",
+  "promptSha256": null,
+  "note": "Scenario A documentation.",
+  "response": {
+    "summary": "README endpoint table and a usage guide for bulk creation",
+    "edits": [
+      {
+        "op": "edit",
+        "path": "README.md",
+        "find": "| GET | `/api/v1/links/{code}` | Link details and status | 200 | 404 `not_found` |\n",
+        "replace": "| POST | `/api/v1/links/bulk` | Create 1 to 100 links; per-item results ([guide](docs/bulk-links.md)) | 200 | 400 `invalid_request` (batch size); 429 `rate_limited` |\n| GET | `/api/v1/links/{code}` | Link details and status | 200 | 404 `not_found` |\n"
+      },
+      {
+        "op": "create",
+        "path": "docs/bulk-links.md",
+        "content": "# Bulk link creation\n\n`POST /api/v1/links/bulk` creates up to 100 links in one call. Each item uses the same rules as\n`POST /api/v1/links`, and one bad item does not stop the others.\n\n```http\nPOST /api/v1/links/bulk\nContent-Type: application/json\n\n{\"links\": [\n  {\"url\": \"https://example.com/spring\", \"alias\": \"spring-26\"},\n  {\"url\": \"ftp://example.com/nope\"}\n]}\n```\n\n```json\n{\"created\": 1, \"failed\": 1, \"results\": [\n  {\"index\": 0, \"status\": \"created\", \"link\": {\"code\": \"spring-26\", \"shortUrl\": \"http://localhost:8080/spring-26\", \"...\": \"...\"}},\n  {\"index\": 1, \"status\": \"failed\", \"error\": \"invalid_url\", \"detail\": \"only http and https urls are allowed\"}\n]}\n```\n\n- The response is `200` whenever the batch itself is valid; read each item's `status`.\n- Item errors use the single-create codes: `invalid_url`, `invalid_request`, `alias_conflict`.\n- Items are created in order. An alias repeated within a batch is created once and the later\n  items get `alias_conflict`.\n- An empty batch or more than 100 items is rejected with `400 invalid_request` and nothing is created.\n- Bulk requests share the per-client create rate limit with single creates (one token per request).\n"
+      }
+    ]
+  },
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "latencyMillis": 0
+}

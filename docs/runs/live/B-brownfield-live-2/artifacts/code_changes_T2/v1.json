@@ -1,0 +1,24 @@
+{
+  "task" : "T2",
+  "summary" : "Adds the admin PATCH /api/v1/links/{code} endpoint for changing a link's destination. The admin key is checked first, exactly as in DELETE, so nothing is revealed about whether a code exists. LinkService.updateDestination validates the URL with the same UrlValidator call that create uses, before any lookup. It then loads the link (404 if unknown), calls changeDestination with the clock's current instant and flushes. The resolver cache entry is evicted after the transaction commits, so the first redirect after the response uses the new destination. The active flag, created_at, expiry and deactivated_at are left untouched, so deactivated links stay deactivated. Deactivation is not modified and does not touch updatedAt. The LinkResolver Javadoc now lists updateDestination as a writer that must evict.",
+  "files" : [ {
+    "path" : "src/main/java/com/agentic/shortener/link/UpdateLinkRequest.java",
+    "op" : "create"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkController.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkController.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkService.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkService.java",
+    "op" : "edit"
+  }, {
+    "path" : "src/main/java/com/agentic/shortener/link/LinkResolver.java",
+    "op" : "edit"
+  } ],
+  "editsHash" : "9163f9862ab9ab25eef8613d6b40693440d6477a728450d26e22c98f36039048"
+}

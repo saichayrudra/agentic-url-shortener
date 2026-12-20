@@ -1,0 +1,14 @@
+{
+  "version" : 2,
+  "text" : "# Request from customer support\n\nCustomers print short links on posters and QR codes. When the destination page moves, they\nhave to create a new short link and reprint everything. Let an administrator change where an\nexisting short link points, without changing its code.\n\n- Only administrators may do it (same admin key as deactivation).\n- The new destination must pass the same checks as on creation.\n- Visitors must go to the new destination as soon as the change is made.\n- We want to see when a link was last changed.\n",
+  "clarifications" : [ {
+    "question" : "Q1",
+    "answer" : "Allow the update; the link stays deactivated and continues not to redirect until it is reactivated separately.",
+    "by" : "chaitanya"
+  }, {
+    "question" : "Q3",
+    "answer" : "Not applicable: redirects already use 302 without long-lived caching. If any redirect uses 301, switch it to 302 with Cache-Control: no-store so destination changes take effect immediately.",
+    "by" : "chaitanya"
+  } ],
+  "amendments" : [ ]
+}

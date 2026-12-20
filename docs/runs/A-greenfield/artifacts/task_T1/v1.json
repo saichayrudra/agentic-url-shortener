@@ -1,0 +1,37 @@
+{
+  "task" : {
+    "id" : "T1",
+    "title" : "Bulk creation service and request/response types",
+    "dependsOn" : [ ],
+    "acceptanceCriteria" : [ "AC1", "AC2", "AC3" ],
+    "files" : [ "src/main/java/com/agentic/shortener/link/BulkCreateRequest.java", "src/main/java/com/agentic/shortener/link/BulkItemResult.java", "src/main/java/com/agentic/shortener/link/BulkCreateResponse.java", "src/main/java/com/agentic/shortener/link/BulkLinkService.java" ]
+  },
+  "design" : {
+    "id" : "T1",
+    "approach" : "Records BulkCreateRequest(@NotNull @Size(min=1,max=100) List<CreateLinkRequest> links), BulkItemResult(index,status,link,error,detail) with NON_NULL JSON inclusion, BulkCreateResponse(created, failed, results). BulkLinkService.createAll calls LinkService.create per item and maps exceptions to error codes; a null item fails with invalid_request.",
+    "files" : [ {
+      "path" : "src/main/java/com/agentic/shortener/link/BulkCreateRequest.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/BulkItemResult.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/BulkCreateResponse.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/BulkLinkService.java",
+      "change" : "create"
+    } ]
+  },
+  "acceptanceCriteria" : [ {
+    "id" : "AC1",
+    "text" : "POST /api/v1/links/bulk with 1..100 valid items returns 200 with created=n, failed=0 and results[i] = {index: i, status: created, link: {code, shortUrl, url, ...}} in request order; each created code redirects to its url."
+  }, {
+    "id" : "AC2",
+    "text" : "Items that fail validation (non-http(s) url, reserved or malformed alias, alias already taken, including by an earlier item in the same batch) get status failed with error invalid_url, invalid_request or alias_conflict, while the other items are still created; the response is 200 and created/failed counts are correct."
+  }, {
+    "id" : "AC3",
+    "text" : "A batch with 0 items or more than 100 items returns 400 with code invalid_request and creates no links."
+  } ],
+  "constraints" : [ "Per-item error codes must match the single-create API (invalid_url, alias_conflict, invalid_request).", "The bulk endpoint must be covered by the same per-client create rate limit as single creates.", "No new dependencies and no schema change." ]
+}

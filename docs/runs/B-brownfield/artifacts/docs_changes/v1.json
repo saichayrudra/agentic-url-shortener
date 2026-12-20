@@ -1,0 +1,5 @@
+{
+  "summary" : "README: PATCH endpoint, updatedAt field and the eviction rule for updates",
+  "degraded" : false,
+  "files" : [ "README.md", "README.md" ]
+}

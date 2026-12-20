@@ -1,0 +1,94 @@
+{
+  "key" : "requirement_analysis/2",
+  "agent" : "requirement-analysis",
+  "provenance" : "recorded-live",
+  "model" : "claude-opus-5-5",
+  "promptSha256" : "bce49fcf24511da5de1b476af6039601b76e0d6a0fb0391c262e9977e442b377",
+  "response" : {
+    "title" : "Admin can change the destination URL of an existing short link",
+    "summary" : "Add an admin-only operation that changes the destination URL of an existing short link while keeping its code. The admin authenticates with the same admin key used for deactivation. The new URL is validated with the same rules as link creation. Redirects use the new destination immediately. The time of the last destination change is stored and exposed. Deactivated links can be updated, but they stay deactivated. Redirects must be 302 and not long-lived cacheable, so that changes take effect immediately.",
+    "changeType" : "brownfield-enhancement",
+    "functional" : [ "F1: Provide an admin-only HTTP endpoint that changes the destination URL of an existing short link, identified by its code. The code, creation timestamp and active/deactivated status do not change.", "F2: Authenticate the endpoint with the same admin key mechanism as the deactivation endpoint: same header or credential, same validation, same error responses.", "F3: Validate the new destination URL with exactly the same rules, and return the same error response format, as the link-creation endpoint. One shared validation component is used for both.", "F4: On success, persist the new destination and set a last-modified timestamp on the link. Return the updated link representation, including code, destination URL, active status, createdAt and the new last-modified timestamp.", "F5: After a successful update, every redirect request for that code (GET /{code}) resolves to the new destination. No stale destination is served from any server-side cache.", "F6: Expose the last-modified timestamp in the existing link representation(s) returned by the API (the update response and any existing link-details response). For links whose destination has never been changed, the field is null.", "F7: Allow updating a deactivated link. Its status stays deactivated, and it keeps responding as a deactivated link (no redirect) until it is reactivated through the existing mechanism. After reactivation, it redirects to the most recently set destination.", "F8: Redirects use HTTP 302. Any redirect currently using 301 is switched to 302 with 'Cache-Control: no-store'." ],
+    "nonFunctional" : [ "NF1: Consistency: the update is atomic. A redirect served after the update request returns uses the new destination. There is no window in which the old destination is served by this service after a successful response.", "NF2: Security: unauthenticated or wrongly authenticated requests must not change any data and must not reveal whether a code exists beyond what the deactivation endpoint already reveals.", "NF3: Schema change is delivered as a forward-only, backward-compatible database migration using the project's existing migration tool. It adds a nullable last-modified column, and existing rows remain valid.", "NF4: Timestamps are stored and returned in UTC, in the same format (ISO-8601) as the existing createdAt field.", "NF5: Behaviour and response formats of the existing create, redirect, deactivate and reactivate endpoints do not change, except for the added last-modified field and the 302 requirement in F8.", "NF6: Concurrent updates to the same link follow last-write-wins. Each successful update leaves the link in a consistent state (destination and timestamp from the same update)." ],
+    "acceptanceCriteria" : [ {
+      "id" : "AC1",
+      "text" : "Given an active link with code C pointing to URL A, when PATCH /api/links/C is called with the valid admin key and body {\"url\": B}, where B is a valid URL different from A, then the response is 200. The body contains code C, destination B, active=true and a non-null updatedAt that is greater than or equal to the request start time and greater than or equal to createdAt."
+    }, {
+      "id" : "AC2",
+      "text" : "After AC1, GET /C returns HTTP 302 with Location header equal to B. This holds for the first request issued immediately after the update response is received, with no delay."
+    }, {
+      "id" : "AC3",
+      "text" : "After AC1, the database row for code C has destination B and a non-null updated_at. Its code, created_at and active status equal their values before the update."
+    }, {
+      "id" : "AC4",
+      "text" : "PATCH /api/links/C without the admin key returns the same status code and error body format as calling the deactivation endpoint without the admin key. The database row for C is unchanged, and GET /C still redirects to A."
+    }, {
+      "id" : "AC5",
+      "text" : "PATCH /api/links/C with an incorrect admin key returns the same status code and error body format as calling the deactivation endpoint with an incorrect admin key. The database row for C is unchanged."
+    }, {
+      "id" : "AC6",
+      "text" : "For each invalid URL case rejected by the creation endpoint (at minimum: missing url, empty string, malformed URL, disallowed scheme such as 'javascript:' or 'ftp:', and any other case covered by existing creation validation tests), PATCH /api/links/C with the valid admin key returns the same status code and error body as POST to the creation endpoint with that URL. The database row for C is unchanged."
+    }, {
+      "id" : "AC7",
+      "text" : "PATCH /api/links/UNKNOWN with the valid admin key and a valid URL returns 404. No row is created."
+    }, {
+      "id" : "AC8",
+      "text" : "Given a deactivated link C pointing to A, PATCH /api/links/C with the valid admin key and valid URL B returns 200 with destination B and active=false. GET /C returns the same response as for a deactivated link before the update (no redirect to A or B)."
+    }, {
+      "id" : "AC9",
+      "text" : "Continuing AC8, after reactivating C through the existing reactivation mechanism, GET /C returns 302 with Location equal to B."
+    }, {
+      "id" : "AC10",
+      "text" : "A newly created link, and any link existing before the migration, returns updatedAt = null in its API representation. Its database updated_at is NULL."
+    }, {
+      "id" : "AC11",
+      "text" : "Updating link C twice (to B, then to D) results in GET /C redirecting to D. The updatedAt value after the second update is greater than or equal to the value after the first update."
+    }, {
+      "id" : "AC12",
+      "text" : "Every redirect response from GET /{code} for an active link has status 302, never 301. It has no Cache-Control header permitting long-lived caching: no 'max-age' greater than 0, no 'immutable', no 'public' with max-age. If a redirect previously returned 301, it now returns 302 with 'Cache-Control: no-store'."
+    }, {
+      "id" : "AC13",
+      "text" : "Updating link C does not change any other link: rows for all other codes are byte-for-byte unchanged in destination, status, created_at and updated_at."
+    }, {
+      "id" : "AC14",
+      "text" : "Deactivating or reactivating a link does not change its updatedAt value."
+    } ],
+    "assumptions" : [ "A1: An admin key mechanism already exists for the deactivation endpoint and can be reused unchanged, including header name, validation and error responses.", "A2: The creation endpoint's URL validation can be extracted or reused as a shared component without changing its behaviour.", "A3 (default for Q1 below): 'Last changed' means the last time the destination URL was changed through this new operation. Deactivation and reactivation do not update it. It is null for links whose destination has never been changed.", "A4: The request body uses the same field name for the destination URL as the creation request (shown as 'url' in the ACs). If the creation request uses a different field name, that name is used instead.", "A5: The endpoint is PATCH /api/links/{code}. If the existing admin/deactivation endpoints use a different path prefix, the same prefix is used, keeping the HTTP method and semantics.", "A6: Setting the destination to the same URL it already has is accepted as a normal successful update: 200, and updatedAt is refreshed.", "A7: Any existing link attributes other than destination and the new timestamp (for example an expiry, if present) are not changed by this operation.", "A8: Existing redirects are 302 without long-lived caching, as stated in the clarification for Q3. F8/AC12 serve as a regression guard." ],
+    "outOfScope" : [ "Keeping a history or audit log of previous destinations.", "Recording which administrator made the change.", "Letting non-admin users (e.g. link creators) change destinations.", "Changing a link's code/alias, expiry, or other attributes.", "Bulk updates of multiple links.", "Purging caches outside this service (browsers, CDNs, proxies) beyond sending correct 302/Cache-Control headers.", "UI changes; this requirement covers the HTTP API and database only.", "Reactivating a link as part of the update." ],
+    "openQuestions" : [ {
+      "id" : "Q1",
+      "question" : "Should the 'last changed' timestamp reflect only destination changes, or any modification of the link, including deactivation and reactivation?",
+      "blocking" : false,
+      "options" : [ "Destination changes only; null until the first change (default, see A3)", "Any modification including deactivation and reactivation", "Destination changes only, but initialised to createdAt instead of null" ]
+    }, {
+      "id" : "Q2",
+      "question" : "Should the previous destination(s) be kept, for audit or rollback?",
+      "blocking" : false,
+      "options" : [ "No, only the current destination and last-changed timestamp (default)", "Keep a history table of previous destinations with timestamps" ]
+    } ],
+    "decisions" : [ {
+      "decision" : "Expose the operation as PATCH /api/links/{code} with a JSON body containing the new destination URL, returning 200 and the updated link representation.",
+      "rationale" : "PATCH matches a partial update of one attribute of an existing resource, and returning the representation lets clients verify the result and the timestamp.",
+      "alternatives" : [ "PUT /api/links/{code}/destination", "POST /api/links/{code}/destination" ]
+    }, {
+      "decision" : "Add a nullable updated_at column via a migration, exposed as 'updatedAt' in link responses. It is set only when the destination changes.",
+      "rationale" : "This meets 'see when a link was last changed' with minimal schema change and no backfill. Null clearly signals 'never changed'.",
+      "alternatives" : [ "Non-null column backfilled from created_at", "Separate destination-history table" ]
+    }, {
+      "decision" : "Reuse the creation endpoint's validator and error mapping for the new destination.",
+      "rationale" : "The requirement demands the same checks. A shared component prevents drift between create and update.",
+      "alternatives" : [ "Duplicate validation logic in the update path" ]
+    }, {
+      "decision" : "Allow updating deactivated links without changing their status, per clarification Q1.",
+      "rationale" : "This was explicitly confirmed by the requester. It lets admins fix destinations before reactivating.",
+      "alternatives" : [ "Reject updates on deactivated links", "Auto-reactivate on update" ]
+    }, {
+      "decision" : "Guarantee immediate effect by reading the destination from the authoritative store, or invalidating any server-side cache entry in the same operation, and by keeping redirects as 302 without long-lived caching (301 to 302 + no-store if found).",
+      "rationale" : "The requirement says visitors must see the new destination as soon as the change is made. Clarification Q3 confirms the caching approach.",
+      "alternatives" : [ "Time-based cache expiry (rejected: not immediate)" ]
+    } ]
+  },
+  "inputTokens" : 883,
+  "outputTokens" : 5562,
+  "latencyMillis" : 52705
+}

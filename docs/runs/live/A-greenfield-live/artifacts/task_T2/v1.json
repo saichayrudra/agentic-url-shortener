@@ -1,0 +1,88 @@
+{
+  "task" : {
+    "id" : "T2",
+    "title" : "Add the POST /api/v1/links/bulk endpoint with per-item validation, creation, quota use and results",
+    "dependsOn" : [ "T1" ],
+    "acceptanceCriteria" : [ "AC1", "AC2", "AC3", "AC4", "AC5", "AC6", "AC7", "AC8", "AC9", "AC10", "AC11", "AC12", "AC13", "AC14", "AC15", "AC16", "AC17" ],
+    "files" : [ "src/main/java/com/agentic/shortener/link/BulkCreateLinkRequest.java", "src/main/java/com/agentic/shortener/link/BulkCreateLinkResponse.java", "src/main/java/com/agentic/shortener/link/BulkItemResult.java", "src/main/java/com/agentic/shortener/link/BulkLinkService.java", "src/main/java/com/agentic/shortener/link/LinkController.java", "src/main/java/com/agentic/shortener/web/ErrorCodes.java", "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java" ]
+  },
+  "design" : {
+    "id" : "T2",
+    "approach" : "Request and response types:\n- BulkCreateLinkRequest is a record (@NotNull @Size(min=1,max=100) List<CreateLinkRequest> items). Items are deliberately not @Valid-cascaded, so one bad item cannot cause a whole-request 400.\n- BulkItemResult is a record (int index, String status, LinkResponse link, Error error), annotated @JsonInclude(NON_NULL). The nested record Error holds (String code, String message). It has static factories succeeded and failed.\n- BulkCreateLinkResponse is a record (int succeeded, int failed, List<BulkItemResult> results), built from the results so the counts always match (AC15).\n\nErrorCodes (new, web):\n- Constants INVALID_URL, INVALID_REQUEST, ALIAS_CONFLICT, RATE_LIMITED (= RateLimitFilter.RATE_LIMITED_CODE), UNAVAILABLE, NOT_FOUND, GONE, UNAUTHORIZED.\n- Method static String codeFor(Throwable). It maps InvalidUrlException to invalid_url, IllegalArgumentException to invalid_request, AliasConflictException to alias_conflict, and anything else to unavailable.\n\nGlobalExceptionHandler:\n- Switch the string literals to the ErrorCodes constants. No behaviour change.\n\nBulkLinkService (@Service, deliberately not @Transactional):\n- Dependencies: LinkService, RateLimiter, jakarta.validation.Validator, ShortenerProperties.\n- Method: BulkCreateLinkResponse createAll(List<CreateLinkRequest>, String clientKey).\n- Steps for each index in order:\n  1. A null item fails with invalid_request.\n  2. Run Validator.validate(item). If there are violations, fail with invalid_request, with the message formatted 'field message; ...' to match the single endpoint. No token is taken.\n  3. If rate limiting is enabled and limiter.tryAcquire(key) > 0, mark this item and all remaining items failed with code rate_limited and message 'rate limit exceeded', then break.\n  4. Call linkService.create(item) through the Spring proxy, so each item has its own transaction. Record a success.\n  5. On RuntimeException, call limiter.release(key) when enabled, then record a failure with ErrorCodes.codeFor(e) and e.getMessage(). Unexpected exceptions are logged and given the message 'the service could not complete the request'.\n- Duplicate aliases within one batch resolve naturally: item 0 commits first, so a later item hits AliasConflictException (AC8).\n\nLinkController:\n- Add @PostMapping(\"/bulk\") createBulk(@Valid @RequestBody BulkCreateLinkRequest, HttpServletRequest). It calls bulkLinkService.createAll(req.items(), RateLimitFilter.clientKey(http)) and returns ResponseEntity.ok.\n- Size violations surface as MethodArgumentNotValidException, which becomes 400 invalid_request before any token is taken or any row is written (AC2, AC3).\n- The existing create method is untouched.",
+    "files" : [ {
+      "path" : "src/main/java/com/agentic/shortener/link/BulkCreateLinkRequest.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/BulkCreateLinkResponse.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/BulkItemResult.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/BulkLinkService.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/link/LinkController.java",
+      "change" : "modify"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/web/ErrorCodes.java",
+      "change" : "create"
+    }, {
+      "path" : "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java",
+      "change" : "modify"
+    } ]
+  },
+  "acceptanceCriteria" : [ {
+    "id" : "AC1",
+    "text" : "Given a caller with sufficient quota, POST 3 valid items without aliases to the bulk endpoint. Expect HTTP 200 and 3 results in input order (indexes 0, 1, 2), all successful, each with a short code. Each short code resolves via the existing redirect endpoint to its target URL. The database contains exactly 3 new link rows."
+  }, {
+    "id" : "AC2",
+    "text" : "POST a request containing 101 items. Expect HTTP 400. No link rows are created and no quota is consumed."
+  }, {
+    "id" : "AC3",
+    "text" : "POST a request with an empty items array. Expect HTTP 400. No link rows are created."
+  }, {
+    "id" : "AC4",
+    "text" : "POST exactly 100 valid items with sufficient quota. Expect HTTP 200, 100 successful results, and 100 new link rows."
+  }, {
+    "id" : "AC5",
+    "text" : "POST 3 items where item 1 has an invalid target URL. Expect HTTP 200. Items 0 and 2 succeed and are persisted. Item 1 has status failed, with the same error code the single-link endpoint returns for an invalid URL and a non-empty message. Exactly 2 new link rows exist."
+  }, {
+    "id" : "AC6",
+    "text" : "POST 2 items where item 0 uses a custom alias that already exists in the database. Expect item 0 to fail with the same alias-conflict error code the single-link endpoint returns. Item 1 succeeds. The existing alias row is unchanged."
+  }, {
+    "id" : "AC7",
+    "text" : "POST an item with a custom alias that violates alias format rules. Expect that item to fail with the same error code the single-link endpoint returns for that alias. A valid, unused custom alias in another item succeeds, and the created link uses exactly that alias."
+  }, {
+    "id" : "AC8",
+    "text" : "POST 2 items with the same unused custom alias. Expect item 0 to succeed with that alias and item 1 to fail with the alias-conflict error code."
+  }, {
+    "id" : "AC9",
+    "text" : "Given a caller with remaining quota Q=5, POST 3 valid items. Expect 3 successes, and the remaining quota afterwards equals 2. A subsequent single-link creation succeeds twice and then is rejected by the existing rate limit."
+  }, {
+    "id" : "AC10",
+    "text" : "Given a caller with remaining quota Q=3, POST 5 valid items. Expect HTTP 200. Items 0 to 2 succeed. Items 3 and 4 fail with the same rate-limit error code used by single-link creation. Exactly 3 new link rows exist, and a subsequent single-link creation is rejected by the rate limit."
+  }, {
+    "id" : "AC11",
+    "text" : "Given a caller with remaining quota Q=2, POST 4 items where item 0 is invalid and items 1 to 3 are valid. Expect item 0 to fail with its validation error, items 1 and 2 to succeed, and item 3 to fail with the rate-limit error code. Failed items do not consume quota."
+  }, {
+    "id" : "AC12",
+    "text" : "Given a caller with remaining quota 0, POST 3 valid items. Expect HTTP 200 with all 3 items failed with the rate-limit error code, and no new link rows."
+  }, {
+    "id" : "AC13",
+    "text" : "Given a target URL that single-link creation rejects through an abuse or blocklist check, submit it as a bulk item. Expect that item to fail with the same error code, and no link row is created for it."
+  }, {
+    "id" : "AC14",
+    "text" : "Given a caller with remaining quota Q=10, send two bulk requests of 10 valid items each concurrently. Expect exactly 10 successful items in total across both responses and exactly 10 new link rows."
+  }, {
+    "id" : "AC15",
+    "text" : "The response includes succeeded and failed counts that equal the number of successful and failed per-item results."
+  }, {
+    "id" : "AC16",
+    "text" : "Send an unauthenticated or unauthorized request to the bulk endpoint. Expect the same rejection status and behavior that the single-link endpoint gives for the same credentials. No links are created."
+  }, {
+    "id" : "AC17",
+    "text" : "Existing single-link creation tests pass unchanged."
+  } ],
+  "constraints" : [ "Quota accounting must be atomic and concurrency-safe. Concurrent bulk and single requests from the same caller must never create more links in total than the quota allows.", "Bulk creation must not bypass any abuse protection that applies to single-link creation, such as rate limits, quotas, URL validation and blocklists, or authentication.", "Each item is persisted independently. A failure in one item must not roll back previously created items in the same request.", "A 100-item request should complete within the service's normal request timeout under nominal load.", "Single-link creation behavior and its API contract remain unchanged." ]
+}

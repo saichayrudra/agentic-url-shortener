@@ -1,0 +1,11 @@
+id: C-ambiguous
+title: "Ambiguous: make links safer"
+type: ambiguous
+description: >
+  A vague request. Requirement analysis refuses to guess: it lists assumptions, risks and
+  blocking questions, and the graph stops until a human answers. Work then continues only
+  within the answered scope. Mid-run, the product owner amends the requirement; the engine
+  re-plans selectively (work whose inputs did not change is kept), the design approval goes
+  stale because the design changed, and a new task is added to the graph.
+requirementFile: requirement.md
+decisionsFile: human-decisions.yaml

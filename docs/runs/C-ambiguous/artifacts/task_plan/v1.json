@@ -1,0 +1,16 @@
+{
+  "tasks" : [ {
+    "id" : "T1",
+    "title" : "Denylist configuration and domain matcher",
+    "dependsOn" : [ ],
+    "acceptanceCriteria" : [ "AC2" ],
+    "files" : [ "src/main/java/com/agentic/shortener/config/DenylistProperties.java", "src/main/java/com/agentic/shortener/link/DomainDenylist.java" ]
+  }, {
+    "id" : "T2",
+    "title" : "Refuse denylisted destinations on create",
+    "dependsOn" : [ "T1" ],
+    "acceptanceCriteria" : [ "AC1" ],
+    "files" : [ "src/main/java/com/agentic/shortener/link/BlockedDomainException.java", "src/main/java/com/agentic/shortener/link/LinkService.java", "src/main/java/com/agentic/shortener/web/GlobalExceptionHandler.java" ]
+  } ],
+  "sequencingRationale" : "T2 injects the matcher T1 creates into LinkService."
+}

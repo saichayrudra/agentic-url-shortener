@@ -1,0 +1,55 @@
+{
+  "result" : {
+    "artifacts" : {
+      "release_report" : {
+        "recommendation" : "GO",
+        "workspaceHead" : "6e857c501c4e6eb92784d9e7ad02327db74151b9",
+        "diffStat" : "README.md                                          |   4 +\n src/main/java/com/agentic/shortener/link/Link.java |  13 +++\n .../com/agentic/shortener/link/LinkController.java |   8 ++\n .../com/agentic/shortener/link/LinkResponse.java   |   3 +-\n .../com/agentic/shortener/link/LinkService.java    |  17 ++++\n .../agentic/shortener/link/UpdateLinkRequest.java  |   7 ++\n .../db/migration/V3__add_link_updated_at.sql       |   2 +\n .../link/UpdateLinkApiIntegrationTest.java         | 105 +++++++++++++++++++++\n 8 files changed, 158 insertions(+), 1 deletion(-)",
+        "checks" : [ {
+          "id" : "all-stages-succeeded",
+          "passed" : true,
+          "detail" : "every stage before release succeeded"
+        }, {
+          "id" : "tests-green",
+          "passed" : true,
+          "detail" : "58 tests run, 0 failures"
+        }, {
+          "id" : "tested-code-is-released-code",
+          "passed" : true,
+          "detail" : "only documentation changed after the tested commit"
+        }, {
+          "id" : "review-approved",
+          "passed" : true,
+          "detail" : "review verdict APPROVE"
+        }, {
+          "id" : "no-pending-approvals",
+          "passed" : true,
+          "detail" : "no approvals waiting"
+        }, {
+          "id" : "approvals-current",
+          "passed" : true,
+          "detail" : "every high-impact change was approved as applied"
+        }, {
+          "id" : "audit-chain-valid",
+          "passed" : true,
+          "detail" : "127 events, chain intact"
+        }, {
+          "id" : "docs-not-degraded",
+          "passed" : true,
+          "detail" : "docs written"
+        } ]
+      }
+    },
+    "edits" : [ ],
+    "decisions" : [ ],
+    "declaredRisk" : "LOW",
+    "degraded" : false,
+    "summary" : "GO (8 checks)"
+  },
+  "inputs" : {
+    "review" : "eefeba950cb5a226980bd92c968f703ed256d58e2949bf0aea852729fbdb03e3",
+    "docs_changes" : "bc28d47e1b725e1fcda44a2f6de1f48453f834401ad03e5e4693aa9abc203444",
+    "test_report" : "f1cf797bd7b18f541c2962415a37ce29fe09894a1ad2cd546035f7366b5e7d5d"
+  },
+  "risk" : "LOW"
+}

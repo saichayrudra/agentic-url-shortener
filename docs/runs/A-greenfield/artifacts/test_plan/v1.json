@@ -1,0 +1,16 @@
+{
+  "mappings" : [ {
+    "ac" : "AC1",
+    "tests" : [ "com.agentic.shortener.link.BulkLinkApiIntegrationTest#createsEveryValidItemAndReportsResultsInRequestOrder" ]
+  }, {
+    "ac" : "AC2",
+    "tests" : [ "com.agentic.shortener.link.BulkLinkApiIntegrationTest#invalidItemsFailIndividuallyWithoutFailingTheBatch" ]
+  }, {
+    "ac" : "AC3",
+    "tests" : [ "com.agentic.shortener.link.BulkLinkApiIntegrationTest#emptyOrOversizedBatchIsRejectedAndCreatesNothing" ]
+  }, {
+    "ac" : "AC4",
+    "tests" : [ "com.agentic.shortener.web.BulkRateLimitIntegrationTest#bulkAndSingleCreatesShareOneRateLimit" ]
+  } ],
+  "strategy" : "Black-box integration tests through MockMvc against the HTTP contract, using the same test profile and clock as the existing suite. Rate limiting is tested in its own context with a capacity of 2 so it does not affect other tests."
+}

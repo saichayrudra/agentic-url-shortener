@@ -1,0 +1,46 @@
+{
+  "key": "code_generation_T2/2",
+  "agent": "code-generation",
+  "provenance": "authored-offline",
+  "model": "none (authored offline, not produced by a model)",
+  "promptSha256": null,
+  "note": "Fault overlay persistent-defect: the second attempt repeats the defect.",
+  "response": {
+    "summary": "Re-validate the url before saving (does not address the stale cache)",
+    "edits": [
+      {
+        "op": "create",
+        "path": "src/main/java/com/agentic/shortener/link/UpdateLinkRequest.java",
+        "content": "package com.agentic.shortener.link;\n\nimport jakarta.validation.constraints.NotBlank;\n\n/** @param url the new destination, validated with the same rules as on create */\npublic record UpdateLinkRequest(@NotBlank String url) {\n}\n"
+      },
+      {
+        "op": "edit",
+        "path": "src/main/java/com/agentic/shortener/link/LinkService.java",
+        "find": "    @Transactional\n    public void deactivate(String code) {",
+        "replace": "    /** Re-points a link to a new, validated destination. */\n    public LinkResponse updateTarget(String code, UpdateLinkRequest request) {\n        String url = urlValidator.validate(request.url());\n        Link link = repository.findByCode(code).orElseThrow(() -> new LinkNotFoundException(code));\n        if (!link.isActive()) {\n            throw new LinkGoneException(code, \"deactivated\");\n        }\n        Instant now = clock.instant();\n        link.changeTarget(url, now);\n        repository.saveAndFlush(link);\n        return toResponse(link, now);\n    }\n\n    @Transactional\n    public void deactivate(String code) {"
+      },
+      {
+        "op": "edit",
+        "path": "src/main/java/com/agentic/shortener/link/LinkController.java",
+        "find": "import org.springframework.web.bind.annotation.GetMapping;\n",
+        "replace": "import org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PatchMapping;\n"
+      },
+      {
+        "op": "edit",
+        "path": "src/main/java/com/agentic/shortener/link/LinkController.java",
+        "find": "    @DeleteMapping(\"/{code}\")",
+        "replace": "    @PatchMapping(\"/{code}\")\n    public LinkResponse updateTarget(@PathVariable String code, @Valid @RequestBody UpdateLinkRequest request,\n            @RequestHeader(name = AdminKeyGuard.HEADER, required = false) String adminKey) {\n        adminKeyGuard.require(adminKey);\n        return service.updateTarget(code, request);\n    }\n\n    @DeleteMapping(\"/{code}\")"
+      }
+    ],
+    "decisions": [
+      {
+        "decision": "Treat the failure as a validation ordering problem",
+        "rationale": "Misdiagnosis on purpose: this overlay exists to show convergence detection.",
+        "alternatives": []
+      }
+    ]
+  },
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "latencyMillis": 0
+}
